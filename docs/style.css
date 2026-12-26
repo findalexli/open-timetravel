@@ -130,7 +130,12 @@ pre{max-width:44rem;margin:18px 0 28px;padding:20px 22px;overflow-x:auto;backgro
 #fetch label{display:flex;align-items:center;gap:10px}
 #fetch button{margin-left:auto;background:#fff;color:var(--date);font-weight:700;padding:0 22px}
 #revision{max-width:36em}
-#corpus{height:230px;margin-top:30px}
+#corpus{height:200px;margin-top:44px}
+pre+h3{margin-top:52px}
+.steps{display:grid;grid-template-columns:13.5rem minmax(0,36em);margin:30px 0 0}
+.steps>*{margin:0;padding:16px 0}
+.steps dt{font-size:23px;font-weight:700;line-height:1.25;letter-spacing:-.015em}
+.steps>:nth-child(n+3){border-top:1px solid var(--line)}
 
 /* What it cannot see */
 footer{margin:128px calc(50% - 50vw) 0;padding:1px calc(50vw - 50%) 72px;background:var(--ink);color:#fff}
@@ -143,7 +148,10 @@ footer .note{margin-top:32px;color:#b5b5b0}
   body{padding-inline:16px;font-size:17px}
   h1{margin-top:30px}
   h2{margin-top:92px}
-  header{gap:20px}
+  header{gap:16px;font-size:15px}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .steps dt{padding-bottom:0}
+  .steps dd{padding-top:4px;border:0!important}
   header .extra{display:none}
   .page{grid-template-columns:minmax(0,1fr);padding:7px 0;line-height:1.35}
   .page a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:18px;white-space:normal}

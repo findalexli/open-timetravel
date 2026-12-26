@@ -1,35 +1,27 @@
 # asof
 
-Time travel for web search. Pick a past date and search the news as it stood that day: every result is a copy
-of the page that had been saved by then.
+Time travel for web search. asof is an open-source search engine for the news as it stood on any past day. Every result
+is a copy of the page that had been saved by then.
 
-It is for testing how well an AI predicts events, without waiting for them. Ask it a question whose answer is known by
-now, as of a day when nobody knew it, and it gets only the news from before. [Try it in your
+It covers ten years and 211 million pages, and it runs on one desktop PC. [Try it in your
 browser](https://lishengzhi.com/asof/).
 
 [![A list of headlines about OpenAI. A red line marks November 17, 2023, and every headline saved after it is blacked out.](docs/og.png)](https://lishengzhi.com/asof/)
 
-It covers ten years of news and runs on one desktop PC: 211 million pages in 261 GB, full text and search index
-together. Finding the ten best takes the engine about 40 ms. Five companies sell something similar as a hosted API;
+## How we built it
+
+1. Common Crawl has saved news pages since 2016. We took ten years of them, mostly from
+   [Atlantic-CC](https://huggingface.co/datasets/commoncrawl/atlantic-cc-v1.0), an open dataset of their text.
+2. Our own search engine, written in Rust, packs the text and the index into 261 GB, [two files for each
+   month](#how-it-is-stored).
+3. A search sees only what had been saved by your date, [in the version that was current then](#how-the-cutoff-works).
+4. We checked. A language model read 1,000 results for prediction markets that have since been settled, and found
+   [none that gave the answer away](#does-it-leak).
+
+Finding the ten best pages takes the engine about 40 ms. Five companies sell something similar as a hosted API;
 [here is how they compare](https://lishengzhi.com/asof/#others).
 
-## What it is for
-
-We gave Claude Opus 5.6 questions about November and December 2026, after its training data ends. It answered each one
-on up to three dates, once from memory and once with asof's search. Lower is better, and always saying 50% scores 0.25.
-
-| 196 settled questions | Brier score | 95% interval |
-|---|---|---|
-| From memory | 0.227 | 0.181 to 0.283 |
-| Reading the news of the day | 0.175 | 0.142 to 0.216 |
-| The prediction market at that moment | 0.142 | 0.117 to 0.177 |
-
-Reading the news helped by 0.052 (0.019 to 0.091), and the market was still better.
-[Play against it](https://lishengzhi.com/asof/#forecast), or read [how the test was built](forecast). Its questions and
-rules were public before the first answer. The same scripts test any Claude model, and any other agent can use the
-search.
-
-## Quick start
+## How to use it
 
 You need [uv](https://docs.astral.sh/uv/) and [Rust](https://rustup.rs). This indexes 20,000 news pages from
 January 2024.
@@ -48,7 +40,7 @@ uv run asof search "Federal Reserve interest rates" --as-of 2024-01-10T00:00:00Z
 uv run asof fetch https://en.wikipedia.org/wiki/ChatGPT --as-of 2022-12-08T00:00:00Z
 ```
 
-## API
+### API
 
 ```bash
 ASOF_ALLOW_ANONYMOUS=true uv run asof serve    # http://localhost:8080 also has a search page
@@ -84,7 +76,7 @@ seconds.
 `/mcp/<date>` serves the same two things as [MCP](https://modelcontextprotocol.io) tools, `search` and `read`:
 
 ```bash
-claude mcp add --transport http news http://localhost:8080/mcp/2024-09-11T00:00:00Z
+claude mcp add --transport http news http://localhost:8080/mcp/2024-01-10T00:00:00Z
 ```
 
 The date is in the address, which you set. The tools have no date to fill in, so an agent can't look past it.
@@ -93,6 +85,26 @@ The date is in the address, which you set. The tools have no date to fill in, so
 
 Set `ASOF_API_KEYS` and send `Authorization: Bearer <key>`. Settings are listed in
 [config.py](python/asof/config.py).
+
+## Use case: how well can an AI predict the news?
+
+You could ask it about the future and wait months to find out. Or you could go back to a past day, and let it read only
+the news saved by then.
+
+We did that with Claude Opus 5.6, on questions about November and December 2026, after its training data ends. It
+answered each one on up to three dates, once from memory and once with asof's search. Lower is better, and always saying
+50% scores 0.25.
+
+| 196 settled questions | Brier score | 95% interval |
+|---|---|---|
+| From memory | 0.227 | 0.181 to 0.283 |
+| Reading the news of the day | 0.175 | 0.142 to 0.216 |
+| The prediction market at that moment | 0.142 | 0.117 to 0.177 |
+
+Reading the news helped by 0.052 (0.019 to 0.091), and the market was still better.
+[Play against it](https://lishengzhi.com/asof/#forecast), or read [how the test was built](forecast). Its questions and
+rules were public before the first answer. The same scripts test any Claude model, and any other agent can use the
+search.
 
 ## How the cutoff works
 
@@ -113,8 +125,8 @@ A month is two files.
 
 ```
 data/corpus/
-  2024-09.index       word index, dictionary, URLs, dates        328 bytes a page
-  2024-09.text.zst    the text of every page, as plain zstd      911 bytes a page
+  2024-09.index       word index, dictionary, URLs, dates        327 bytes a page
+  2024-09.text.zst    the text of every page, as plain zstd      909 bytes a page
   lifespans           which months belong, and when copies were replaced
 ```
 

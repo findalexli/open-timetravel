@@ -293,13 +293,14 @@ function reach() {
 }
 
 function size({speed, disk}) {
-  const ms = run => Math.round(speed[run].median_ms);
-  $('size').textContent = `Common Crawl saved these news pages between August 2016 and December 2026. Text and search index together take ${Math.round((disk.index + disk.text) / 1e9)} GB, and the engine finds the ten best pages in ${ms('second run')} ms, or ${ms('first run')} ms the first time.`;
+  $('gb').textContent = Math.round((disk.index + disk.text) / 1e9);
+  $('ms').textContent = Math.round(speed['second run'].median_ms);
+  $('first').textContent = Math.round(speed['first run'].median_ms);
 }
 
 function corpus(months) {
   const svg = $('corpus'), totals = months.map(([, n]) => n), peak = Math.max(...totals);
-  const say = i => { $('month').textContent = `${month(months[i][0])}: ${totals[i].toLocaleString()} pages` };
+  const say = i => { $('month').textContent = `Pages saved each month. ${month(months[i][0])}: ${totals[i].toLocaleString()}` };
   let columns = [];
   new ResizeObserver(() => {
     const W = svg.clientWidth, H = svg.clientHeight - 28, step = W / months.length;

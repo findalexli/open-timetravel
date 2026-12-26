@@ -3,12 +3,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>asof: time travel for web search</title>
-<meta name="description" content="Test a forecaster on the past: search ten years of news as it stood on any date. Open source, runs on one PC. Every result is a copy of the page saved by then.">
+<meta name="description" content="An open-source search engine for the news as it stood on any past day. Ten years, 211 million pages, on one desktop PC. Every result is a copy of the page saved by then.">
 <link rel="canonical" href="https://lishengzhi.com/asof/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lishengzhi.com/asof/">
 <meta property="og:title" content="Time travel for web search, open source">
-<meta property="og:description" content="Test a forecaster on the past: search ten years of news as it stood on any date. Open source, runs on one PC. Every result is a copy of the page saved by then.">
+<meta property="og:description" content="An open-source search engine for the news as it stood on any past day. Ten years, 211 million pages, on one desktop PC. Every result is a copy of the page saved by then.">
 <meta property="og:image" content="https://lishengzhi.com/asof/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,11 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 
-<header><b>asof</b><a href="#forecast">Forecasting test</a><a href="#others" class="extra">How it compares</a><a href="https://github.com/findalexli/asof">GitHub</a></header>
+<header><b>asof</b><a href="#built" class="extra">How we built it</a><a href="#use">How to use it</a><a href="#forecast">Use case</a><a href="#others" class="extra">How it compares</a><a href="https://github.com/findalexli/asof">GitHub</a></header>
 
 <main>
 <h1>Time travel for web search</h1>
-<p class="lead">How good is an AI at predicting what happens next? You could wait months to find out. Or you could ask it about the past, and let it read only the news that had been saved by that day. asof is an open-source search engine for doing that.</p>
+<p class="lead">We built asof, an open-source search engine for the news as it stood on any past day. It covers ten years and 211 million pages, and it runs on one desktop PC. Drag the red line to try it.</p>
 
 <div id="topics" role="group" aria-label="Query"></div>
 <ol id="list" class="pages">
@@ -35,8 +35,46 @@
 </ol>
 <p id="key" class="note"></p>
 
-<h2 id="forecast">Can you out-forecast Opus 5.6?</h2>
-<p>These questions are about events after Opus’s training data ends. All of them are settled now, so go back to a day when they weren’t. Read some of the news Opus read, and give your odds.</p>
+<h2 id="built">How we built it</h2>
+<dl class="steps">
+  <dt>Take the news</dt>
+  <dd>Common Crawl has saved news pages since 2016. We took ten years of them, mostly from <a href="https://huggingface.co/datasets/commoncrawl/atlantic-cc-v1.0">Atlantic-CC</a>, an open dataset of their text. Each page carries the time it was saved. Where nobody wrote that down, we use a slightly later one.</dd>
+  <dt>Make it small</dt>
+  <dd>We wrote our own search engine in Rust. It packs the text and the index into <span id="gb"></span> GB, two files for each month.</dd>
+  <dt>Stop at the date</dt>
+  <dd>A search sees only what had been saved by your date. If a page was edited later, you get the version from before. Later pages don’t affect the ranking either.</dd>
+  <dt>Keep it fast</dt>
+  <dd>The engine finds the ten best pages in <span id="ms"></span> milliseconds, or <span id="first"></span> the first time you ask. It skips the parts of the index that can’t matter. <a href="https://github.com/findalexli/asof#how-it-is-stored">How it is stored</a></dd>
+</dl>
+<svg id="corpus" role="img" aria-label="Pages saved per month"></svg>
+<p id="month" class="note"></p>
+
+<h2 id="use">How to use it</h2>
+<p>You need <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://rustup.rs">Rust</a>. This indexes 20,000 news pages from January 2024 and searches them as of a date. The <a href="https://github.com/findalexli/asof#build-the-full-corpus">README</a> covers all ten years.</p>
+<pre>git clone https://github.com/findalexli/asof
+cd asof
+uv sync --extra ingest
+uv run asof ingest 2024-01 --limit 20000
+uv run asof search "Federal Reserve" --as-of <mark>2024-01-10</mark>T00:00:00Z</pre>
+<h3 id="agent">Give it to an agent</h3>
+<p>Start the server and connect. The date is part of the address, so the agent can’t change it or search past it. Your own code can use the <a href="https://github.com/findalexli/asof#api">HTTP API</a>.</p>
+<pre>ASOF_ALLOW_ANONYMOUS=true uv run asof serve
+
+# in another terminal
+claude mcp add --transport http news \
+  http://localhost:8080/mcp/<mark>2024-01-10</mark>T00:00:00Z</pre>
+<h3>Read any page as it was</h3>
+<p>Fetch returns one page as it stood on a date. News comes from the index, and everything else from public web archives or Wikipedia’s history. Try <span id="examples"></span>.</p>
+<form id="fetch" class="date">
+  <label>Wikipedia on <input id="article" value="ChatGPT" required size="22"></label>
+  <label>as of <input id="instant" type="datetime-local" value="2022-12-08T00:00" required></label>
+  <button>Read</button>
+</form>
+<div id="revision" role="status"></div>
+
+<h2 id="forecast">Use case: how well can an AI predict the news?</h2>
+<p>You could ask it about the future and wait months to find out. Or you could go back to a past day, and let it read only the news saved by then.</p>
+<p>We did that with Claude Opus 5.6, on questions about events after its training data ends. Can you beat it? Read some of the news it read, and give your odds.</p>
 <section id="game" aria-live="polite">
   <h3 id="game-question">Loading the questions</h3>
   <p id="about" class="note"></p>
@@ -77,7 +115,7 @@
   <div>
     <h3>Older questions test memory, not foresight</h3>
     <p>On questions from May 2026, Opus lost only 9.1 points without reading anything. The market lost 17.4. Opus’s training data already holds those answers, so every question above was asked on November 1, 2026 or later.</p>
-    <p class="note">A <a href="https://github.com/findalexli/asof/tree/main/forecast">fixed rule</a> picked the questions, and the list was public before Opus answered: 171 from Polymarket, which the game uses, and 25 from <a href="https://www.forecastbench.org">ForecastBench</a>.</p>
+    <p class="note">A <a href="https://github.com/findalexli/asof/tree/main/forecast">fixed rule</a> picked the questions, and the list was public before Opus answered: 171 from Polymarket, which the game uses, and 25 from <a href="https://www.forecastbench.org">ForecastBench</a>. <a href="https://github.com/findalexli/asof/tree/main/forecast#run-it">Three scripts</a> repeat the test with another Claude model.</p>
   </div>
   <div id="older" class="bars"></div>
 </div>
@@ -92,7 +130,6 @@
 <p>Then we did it at scale, with prediction markets that have since been settled. A language model read every page that came back and flagged those that said something nobody could have known yet.</p>
 <div id="rates" class="bars"></div>
 <p class="note" id="rates-note"></p>
-<p>News gets edited after it’s published, so a search sees each page as it stood on the date. Later pages don’t affect the ranking either.</p>
 
 <h2 id="others">How it compares</h2>
 <p>Five companies sell time-travel search as a hosted API. This is the only open-source one we found.</p>
@@ -109,32 +146,6 @@
 </table>
 <p>The hosted ones cover far more of the web and need no setup. Use this one if you need years of unbroken news, want to run millions of searches, or want to see exactly how it works.</p>
 <p class="note">From each company’s documentation, read on December 21, 2026. Three publish leak checks of their own: Perplexity found leaks in <a href="https://www.perplexity.ai/hub/blog/freeze-the-web-with-perplexity-time-machine">0.21 to 0.44% of pages</a>, Parallel <a href="https://parallel.ai/blog/parallel-for-model-labs">confirmed none</a> in 224,550 results, and General Reasoning found no page dated after the cutoff in 600 searches. Each used its own questions and judge, so they can’t be ranked. This project is not affiliated with any of them.</p>
-
-<h2 id="agent">Test your own agent</h2>
-<p>Index 20,000 news pages from January 2024 and start the server. You need <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://rustup.rs">Rust</a>. The <a href="https://github.com/findalexli/asof#build-the-full-corpus">README</a> covers all ten years.</p>
-<pre>git clone https://github.com/findalexli/asof
-cd asof
-uv sync --extra ingest
-uv run asof ingest 2024-01 --limit 20000
-ASOF_ALLOW_ANONYMOUS=true uv run asof serve</pre>
-<p>Then connect the agent. The date is part of the address, so the agent can’t change it or search past it.</p>
-<pre>claude mcp add --transport http news \
-  http://localhost:8080/mcp/<mark>2024-01-10</mark>T00:00:00Z</pre>
-<p>There is also an <a href="https://github.com/findalexli/asof#api">HTTP API</a>, and <a href="https://github.com/findalexli/asof/tree/main/forecast#run-it">three scripts</a> that repeat the forecasting test with another Claude model.</p>
-
-<h2>Read any page as it was</h2>
-<p>Fetch returns a page as it stood on a date. News comes from the index, and everything else from public web archives or Wikipedia’s history. Try <span id="examples"></span>.</p>
-<form id="fetch" class="date">
-  <label>Wikipedia on <input id="article" value="ChatGPT" required size="22"></label>
-  <label>as of <input id="instant" type="datetime-local" value="2022-12-08T00:00" required></label>
-  <button>Read</button>
-</form>
-<div id="revision" role="status"></div>
-
-<h2>211 million pages on one PC</h2>
-<p id="size"></p>
-<svg id="corpus" role="img" aria-label="Pages saved per month"></svg>
-<p id="month" class="note"></p>
 </main>
 
 <footer>
