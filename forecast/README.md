@@ -52,11 +52,10 @@ sees slightly different results.
 
 ## The test
 
-206 questions, none of them used while this was built. 28 come from
-[ForecastBench](https://www.forecastbench.org), whose authors drew them before anybody knew the answers, and 178 from
-Polymarket, picked by [a rule](questions.py) that does not look at the outcome. They fall into
-91 stories, such as the Spanish election, whose questions are right or wrong together. Ten had not settled on
-December 25 and are left out of the scores for now.
+206 questions, none of them used while this was built. 28 come from [ForecastBench](https://www.forecastbench.org),
+whose authors drew them before anybody knew the answers, and 178 from Polymarket, picked by [a rule](questions.py) that
+does not look at whether the answer was Yes or No. They fall into 91 stories, such as the Spanish election, whose
+questions are right or wrong together. Ten had not settled on December 25 and are left out of the scores for now.
 
 | | |
 |---|---|

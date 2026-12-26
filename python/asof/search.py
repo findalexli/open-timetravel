@@ -46,7 +46,7 @@ class Search:
     ) -> list[Hit]:
         """The best pages that were visible at the cutoff, or of those saved in the last `days` before it.
 
-        `strict` leaves out pages that mention later dates, `without` those that contain any of these words.
+        `strict` leaves out pages that report later dates, `without` those that contain any of these words.
         """
 
         def wanted(h: Hit) -> bool:

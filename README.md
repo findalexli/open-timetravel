@@ -66,10 +66,11 @@ Each result has a `title`, `url`, `snippet`, `date` (published, if known), `capt
 saved), `archive` and `leak_signals` (dates after the cutoff found in the text). A story that many sites print is
 returned once.
 
-`POST /v1/fetch` takes up to 20 `urls` and a `snapshot_as_of`, and returns each page as it was saved by that time.
-Pages in your corpus come from there. For others it asks Common Crawl (the six crawls before the date), the Wayback
-Machine or Arquivo.pt. `"freshness": "best"` compares all of them and returns the newest copy, which takes seconds the
-first time. Wikipedia articles always come from Wikipedia's own history.
+`POST /v1/fetch` takes up to 20 `urls` and a `snapshot_as_of`, and returns each page as it was saved by that time. Pages
+in your corpus come from there. For others it asks Common Crawl (the six crawls before the date), the Wayback Machine or
+Arquivo.pt. `"freshness": "best"` compares all of them and returns the newest copy, which takes seconds the first time.
+Wikipedia articles always come from Wikipedia's own history. What the archives answer for a date more than two weeks
+back is kept for 30 days.
 
 ### For agents
 
@@ -93,8 +94,8 @@ You could ask it about the future and wait months to find out. Or you could go b
 the news saved by then.
 
 We did that with Claude Opus 5.6, on questions about November and December 2026, after its training data ends. It
-answered each one on up to three dates, from memory and with asof's search. Lower is better, and always saying
-50% scores 0.25.
+answered each one on up to three dates, from memory and with asof's search, some of them three times. Lower is better,
+and always saying 50% scores 0.25.
 
 | 196 settled questions | Brier score | 95% interval |
 |---|---|---|
