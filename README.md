@@ -72,6 +72,10 @@ Arquivo.pt. `"freshness": "best"` compares all of them and returns the newest co
 Wikipedia articles always come from Wikipedia's own history. What the archives answer for a date more than two weeks
 back is kept for 30 days.
 
+`content` is text without links, whatever the source. With `"links": true` you also get `links`, a list of `{"text",
+"url"}`. The corpus holds only text, so the page then comes from an archive. If none has a copy, you get the text from
+the corpus and `links` is `null`. To follow a link, fetch its `url` with the same date.
+
 ### For agents
 
 `/mcp/<date>` serves the same two things as [MCP](https://modelcontextprotocol.io) tools, `search` and `read`:

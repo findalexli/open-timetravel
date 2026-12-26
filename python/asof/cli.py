@@ -35,6 +35,7 @@ def main() -> None:
         c = commands.add_parser(name)
         c.add_argument(what)
         c.add_argument("--as-of", help="RFC 3339 time, e.g. 2024-09-11T00:00:00Z")
+    c.add_argument("--links", action="store_true", help="also list the links on the page")
 
     a = p.parse_args()
     logging.basicConfig(format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
@@ -78,7 +79,7 @@ async def ask(settings: Settings, a) -> None:
     cutoff = now if a.as_of else None
     async with Services(settings).running() as services:
         if a.command == "fetch":
-            out = (await services.fetcher.fetch(a.url, cutoff)).as_dict()
+            out = (await services.fetcher.fetch(a.url, cutoff, links=a.links)).as_dict()
         elif not services.corpus:
             raise SystemExit(NO_CORPUS)
         else:

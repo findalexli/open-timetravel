@@ -29,6 +29,7 @@ class Body:
     data: bytes
     content_type: str = "text/html"
     title: str | None = None
+    links: list[dict] | None = None  # if they cannot be read from the body
 
 
 class Archive(Protocol):

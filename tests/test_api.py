@@ -4,6 +4,7 @@ import pytest
 from asof._engine import PartWriter, seal
 from asof.api import create_app
 from asof.config import Settings
+from asof.fetch import Fetched
 from fastapi.testclient import TestClient
 
 
@@ -144,7 +145,7 @@ def test_strict_leaves_out_pages_that_mention_later_dates(tmp_path):
     assert "https://b.com/2" in [r["url"] for r in results]
 
 
-def test_an_agent_cannot_see_past_the_date_in_the_address(api):
+def test_an_agent_cannot_see_past_the_date_in_the_address(api, monkeypatch):
     def ask(date, method, **params):
         body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
         headers = {"accept": "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18"}
@@ -172,6 +173,21 @@ def test_an_agent_cannot_see_past_the_date_in_the_address(api):
     assert "Fed weighs rate cut" in call(f"{before}?without=polymarket", "search", query="Fed rates")
 
     assert "saved 2024-09-01T00:00:00Z" in call(before, "read", url="https://a.com/fed")
+
+    async def fetch(self, url, cutoff, links):
+        found = [
+            {"text": "Odds", "url": "https://polymarket.com/fed"},
+            {"text": "Next", "url": "https://a.com/2"},
+        ]
+        return Fetched(
+            url, "ok", url, "wayback", before, "Fed", content="Text.", links=found if links else None
+        )
+
+    monkeypatch.setattr("asof.fetch.Fetcher.fetch", fetch)
+    page = call(f"{before}?without=polymarket", "read", url="https://a.com/fed", links=True)
+    assert page.endswith("Text.\n\nLinks:\nNext https://a.com/2")
+    assert "Links" not in call(before, "read", url="https://a.com/fed")
+
     assert ask("yesterday", "tools/list").status_code == 400
     assert ask(f"{before}/{after}", "tools/list").status_code == 400
     assert api.post(f"/mcp/{before}", json={}, headers={"authorization": "Bearer wrong"}).status_code == 401

@@ -1,9 +1,10 @@
-"""Readable text, title and publication date from an archived page."""
+"""Readable text, title, publication date and links from an archived page."""
 
 import re
 import warnings
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urldefrag
 
 import lxml.html
 from htmldate import find_date
@@ -20,6 +21,7 @@ class Extracted:
     title: str | None
     text: str  # Markdown
     published: datetime | None
+    links: list[dict] = field(default_factory=list)  # [{text, url}]
 
 
 def extract(data: bytes, content_type: str, url: str, saved: datetime) -> Extracted | None:
@@ -31,7 +33,7 @@ def extract(data: bytes, content_type: str, url: str, saved: datetime) -> Extrac
         return None
 
     html = decode(data, content_type)
-    options = {"output_format": "markdown", "include_links": True, "include_formatting": True, "url": url}
+    options = {"output_format": "markdown", "include_links": False, "include_formatting": True, "url": url}
     text = trafilatura.extract(html, **options) or ""
     if len(text) < SHORT:  # front pages and section pages have no main article to find
         text = trafilatura.extract(html, favor_recall=True, **options) or text
@@ -43,6 +45,7 @@ def extract(data: bytes, content_type: str, url: str, saved: datetime) -> Extrac
         (meta and meta.title) or (title and " ".join(title[1].split())) or None,
         text,
         published(html, saved),
+        links(html, url),
     )
 
 
@@ -68,10 +71,30 @@ def published(html: str, saved: datetime) -> datetime | None:
     return datetime.strptime(found, "%Y-%m-%d").replace(tzinfo=UTC) if found else None
 
 
-def visible_text(html: str) -> str:
+def links(html: str, url: str) -> list[dict]:
+    """The links to other pages, each once, in the order of the page."""
+    root = parse(html)
+    if root is None:
+        return []
+    root.make_links_absolute(url, handle_failures="discard")
+    found = {}
+    for a in root.iterfind(".//a[@href]"):
+        target = urldefrag(a.get("href"))[0]
+        if target.startswith(("http://", "https://")) and target != urldefrag(url)[0]:
+            found[target] = found.get(target) or " ".join(" ".join(a.itertext()).split())
+    return [{"text": text, "url": target} for target, text in found.items()]
+
+
+def parse(html: str) -> lxml.html.HtmlElement | None:
     try:
-        root = lxml.html.fromstring(html)
-    except (lxml.etree.ParserError, ValueError):
+        return lxml.html.document_fromstring(html.encode(), lxml.html.HTMLParser(encoding="utf-8"))
+    except lxml.etree.ParserError:  # an empty page
+        return None
+
+
+def visible_text(html: str) -> str:
+    root = parse(html)
+    if root is None:
         return ""
     for hidden in root.xpath("//script|//style|//noscript|//template|//svg"):
         hidden.drop_tree()

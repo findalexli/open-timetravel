@@ -44,6 +44,7 @@ class FetchRequest(Body):
     urls: list[str] = Field(min_length=1, max_length=20)
     snapshot_as_of: str | None = None
     freshness: Literal["fast", "best"] = "fast"
+    links: bool = False
 
 
 class Services:
@@ -134,7 +135,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def fetch(q: FetchRequest) -> dict:
         cutoff = None if q.snapshot_as_of is None else cutoff_of(q.snapshot_as_of)
         pages = await asyncio.gather(
-            *(services.fetcher.fetch(u, cutoff, q.freshness == "fast") for u in q.urls)
+            *(services.fetcher.fetch(u, cutoff, q.freshness == "fast", q.links) for u in q.urls)
         )
         return {"snapshot_as_of": iso(cutoff), "results": [p.as_dict() for p in pages]}
 

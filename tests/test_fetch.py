@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
-from asof.archives import ArchiveError, Body, Capture, urlkey, usable
+from asof.archives import ArchiveError, Body, Capture, urlkey, usable, wikipedia
 from asof.archives.commoncrawl import CommonCrawl
 from asof.archives.pywb import Wayback
 from asof.cache import Cache
@@ -84,6 +84,40 @@ async def test_a_redirect_target_is_resolved_against_the_cutoff_too(fetch):
 async def test_a_redirect_to_itself_falls_back_to_the_last_page_with_content(fetch):
     copies = {"https://x.com/p": [(ago(days=9), "the page"), (ago(days=1), "https://www.x.com/p")]}
     assert "the page" in (await fetch("http://x.com/p", FakeArchive("commoncrawl", copies))).content
+
+
+async def test_links_are_listed_apart_from_the_text(tmp_path):
+    body = """See <a href="/b#part">the <b>second</b> page</a>, <a href="/b">again</a>, <a href="#top">the top</a>,
+        <a href="mailto:me@x.com">me</a> and <a href="https://y.com/c?d=1">another site</a>"""
+    archive = FakeArchive("wayback", {"https://x.com/a": [(ago(days=3), body), (ago(minutes=-1), "later")]})
+    corpus = SimpleNamespace(get=lambda url, t: SimpleNamespace(**text) if url in kept else None)
+    text = {"source": "cc-news", "url": "https://x.com/a", "title": "t", "text": "only text"}
+    text |= {"saved": int(ago(days=1).timestamp()), "published": None}
+    kept = {"https://x.com/a", "https://x.com/b"}
+    fetcher = Fetcher(None, [archive], Cache(tmp_path / "cache.db"), corpus)
+
+    page = await fetcher.fetch("https://x.com/a", T, links=True)  # the corpus has a newer copy, but no links
+    assert page.archive == "wayback" and "See the **second** page, again" in page.content
+    assert page.links == [
+        {"text": "the second page", "url": "https://x.com/b"},
+        {"text": "another site", "url": "https://y.com/c?d=1"},
+    ]
+    page = await fetcher.fetch("https://x.com/a", T)
+    assert page.content == "only text" and page.links is None
+    page = await fetcher.fetch("https://x.com/b", T, links=True)  # no archive has it
+    assert page.status == "ok" and page.content == "only text" and page.links is None
+
+
+def test_links_of_an_old_wikipedia_revision():
+    text = """{{Infobox|maker=[[OpenAI]]}} [[Large language model#Use|A ''model'']] by [[OpenAI|them]].<ref>{{cite web
+        |url=https://a.com/x |title=X}}</ref> [https://b.com The site] [[File:A.png|thumb|[[What?]]]] [[Category:AI]]"""
+    assert wikipedia.links(text, "https://en.wikipedia.org/wiki/") == [
+        {"text": "OpenAI", "url": "https://en.wikipedia.org/wiki/OpenAI"},
+        {"text": "A model", "url": "https://en.wikipedia.org/wiki/Large_language_model"},
+        {"text": "", "url": "https://a.com/x"},
+        {"text": "The site", "url": "https://b.com"},
+        {"text": "What?", "url": "https://en.wikipedia.org/wiki/What%3F"},
+    ]
 
 
 async def test_the_newest_copy_across_archives_wins(fetch):

@@ -3,7 +3,7 @@ stood at that time."""
 
 import asyncio
 import logging
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urljoin
 
@@ -28,6 +28,7 @@ class Fetched:
     title: str | None = None
     date: str | None = None
     content: str | None = None
+    links: list[dict] | None = None  # [{text, url}] if they were asked for
     redirects: list[str] = field(default_factory=list)
     leak_signals: dict | None = None
     error: str | None = None
@@ -42,15 +43,22 @@ class Fetcher:
         self.cache = cache
         self.corpus = corpus
 
-    async def fetch(self, url: str, cutoff: datetime | None, fast: bool = True) -> Fetched:
+    async def fetch(
+        self, url: str, cutoff: datetime | None, fast: bool = True, links: bool = False
+    ) -> Fetched:
         """`cutoff=None` reads the live page. `fast` settles for the copy in the corpus, or for the first
-        archives that answer quickly, instead of comparing all of them."""
+        archives that answer quickly, instead of comparing all of them. The corpus holds only text, so a page
+        with its `links` comes from an archive if one has it."""
         if "://" not in url:
             url = "https://" + url
         try:
             if cutoff is None:
-                return await self._live(url)
-            return await self._as_of(url, cutoff, fast)
+                page = await self._live(url)
+            else:
+                page = await self._as_of(url, cutoff, fast, {"corpus"} if links else set())
+                if links and page.status == "no_content":
+                    page = await self._as_of(url, cutoff, fast, set())
+            return page if links else replace(page, links=None)
         except (ArchiveError, HttpError) as e:
             return Fetched(url, "error", error=str(e))
         except Exception as e:  # one bad page must not fail the others in a request
@@ -84,7 +92,9 @@ class Fetcher:
         archives = [a for a in archives if a.name != "wikipedia"]
 
         found = []
-        page = self.corpus and await asyncio.to_thread(self.corpus.get, url, int(cutoff.timestamp()))
+        page = None
+        if self.corpus and "corpus" not in skip:
+            page = await asyncio.to_thread(self.corpus.get, url, int(cutoff.timestamp()))
         if page:
             found.append(
                 Capture(page.source, page.url, datetime.fromtimestamp(page.saved, UTC), 200, at=(page,))
@@ -113,8 +123,9 @@ class Fetcher:
 
     # Reading
 
-    async def _as_of(self, url: str, cutoff: datetime, fast: bool) -> Fetched:
-        here, ok_only, skip, hops, unread = url, False, set(), [], None
+    async def _as_of(self, url: str, cutoff: datetime, fast: bool, skip: set[str]) -> Fetched:
+        """`skip` names the archives not to ask, or "corpus"."""
+        here, ok_only, hops, unread = url, False, [], None
         while len(hops) <= 5:
             capture = await self.resolve(here, cutoff, ok_only, fast, skip)
             if capture is None:
@@ -139,23 +150,25 @@ class Fetcher:
         return Fetched(url, "no_content", redirects=hops, error="too many redirects")
 
     async def _read(self, capture: Capture) -> dict | None:
-        """{title, text, published} of one capture, or None if it is not text."""
+        """{title, text, published, links} of one capture, or None if it is not text."""
         if capture.archive not in self.archives:  # from the corpus
             page = capture.at[0]
-            return {"title": page.title, "text": page.text, "published": iso(page.published)}
-        key = ("page", capture.archive, capture.url, iso(capture.time))
+            return {"title": page.title, "text": page.text, "published": iso(page.published), "links": None}
+        key = ("text and links", capture.archive, capture.url, iso(capture.time))
         known, page = self.cache.get(*key)
         if not known:
             body = await self.archives[capture.archive].read(capture)
             page = await self._extract(body.data, body.content_type, capture.url, capture.time)
             if page and body.title:
                 page["title"] = body.title
+            if page and body.links is not None:
+                page["links"] = body.links
             self.cache.put(*key, value=page, days=30)
         return page
 
     async def _extract(self, data: bytes, content_type: str, url: str, saved: datetime) -> dict | None:
         x = await asyncio.to_thread(extract, data, content_type, url, saved)
-        return x and {"title": x.title, "text": x.text, "published": iso(x.published)}
+        return x and {"title": x.title, "text": x.text, "published": iso(x.published), "links": x.links}
 
     async def _live(self, url: str) -> Fetched:
         r = await self.http.get_public(url)
@@ -171,7 +184,7 @@ class Fetcher:
             result.status, result.error = "no_content", "the copy has no readable text"
             return result
         written = None if page["published"] else leaks.date_from_text(page["text"], capture.time)
-        result.title, result.content = page["title"], page["text"]
+        result.title, result.content, result.links = page["title"], page["text"], page["links"]
         result.date = page["published"] or iso(capture.time if capture.archive == "wikipedia" else written)
         result.leak_signals = leaks.later_dates(page["text"], cutoff)
         return result

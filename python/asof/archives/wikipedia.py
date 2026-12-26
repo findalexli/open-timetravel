@@ -6,9 +6,10 @@ today, and an election template from today knows who won.
 
 import re
 from datetime import datetime
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 import mwparserfromhell
+from mwparserfromhell.nodes import ExternalLink, Wikilink
 
 from ..net import Http, HttpError
 from ..times import iso
@@ -69,7 +70,27 @@ class Wikipedia:
 
     async def read(self, capture: Capture) -> Body:
         title, wikitext = capture.at
-        return Body(f"# {title}\n\n{plain_text(wikitext)}".encode(), "text/markdown", title)
+        text = f"# {title}\n\n{plain_text(wikitext)}"
+        return Body(text.encode(), "text/markdown", title, links(wikitext, urljoin(capture.url, "/wiki/")))
+
+
+def links(wikitext: str, wiki: str) -> list[dict]:
+    """The articles and sources that a revision links to, each once."""
+    code, found = mwparserfromhell.parse(wikitext), {}
+    for link in code.filter(forcetype=(Wikilink, ExternalLink)):
+        if isinstance(link, Wikilink):
+            title = str(link.title).split("#")[0].strip()
+            if not title or title.lower().startswith(("file:", "image:", "category:")):
+                continue
+            target, text = (
+                wiki + quote(title.lstrip(":").replace(" ", "_"), safe="/:(),!'*"),
+                link.text or title,
+            )
+        else:
+            target, text = str(link.url).strip(), link.title or ""
+        if target.startswith(("http://", "https://")):
+            found[target] = found.get(target) or " ".join(mwparserfromhell.parse(text).strip_code().split())
+    return [{"text": text, "url": target} for target, text in found.items()]
 
 
 def plain_text(wikitext: str) -> str:

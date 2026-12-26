@@ -19,7 +19,7 @@ from starlette.routing import get_route_path
 from .search import as_result, mentions
 from .times import CutoffError, parse_cutoff
 
-PAGE_CHARS = 12_000
+PAGE_CHARS, PAGE_LINKS = 12_000, 200
 TOOLS = [
     t.Tool(
         name="search",
@@ -44,7 +44,14 @@ TOOLS = [
         description="Read the text of a page, by the address a search returned.",
         input_schema={
             "type": "object",
-            "properties": {"url": {"type": "string"}},
+            "properties": {
+                "url": {"type": "string"},
+                "links": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "Also list the links on the page, which can be read the same way. Slower.",
+                },
+            },
             "required": ["url"],
         },
     ),
@@ -102,8 +109,8 @@ class Tools:
             or "Nothing found."
         )
 
-    async def _read(self, cutoff, without, url: str) -> str:
-        page = await self.services.fetcher.fetch(url, cutoff)
+    async def _read(self, cutoff, without, url: str, links: bool = False) -> str:
+        page = await self.services.fetcher.fetch(url, cutoff, links=links)
         if page.status != "ok":
             return f"Could not read it: {page.error}"
         if mentions(url + page.content, without):
@@ -114,4 +121,9 @@ class Tools:
             if len(page.content) > PAGE_CHARS
             else ""
         )
-        return f"{page.title or page.url}\nsaved {page.capture_time}\n\n{text}{more}"
+        listed = ""
+        if links:
+            found = [f"{x['text']} {x['url']}".strip() for x in page.links or []]
+            found = [x for x in found if not mentions(x, without)][:PAGE_LINKS]
+            listed = "\n\nLinks:\n" + ("\n".join(found) or "none in this copy")
+        return f"{page.title or page.url}\nsaved {page.capture_time}\n\n{text}{more}{listed}"
