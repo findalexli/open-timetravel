@@ -266,6 +266,18 @@ function size({speed, disk}) {
   $('first').textContent = Math.round(speed['first run'].median_ms);
 }
 
+/* The text of an old revision. Wikipedia's own rendering would fill in templates as they are today. */
+function plain(wikitext) {
+  let text = wikitext.replace(/<!--[^]*?-->|<ref[^>]*\/>|<ref[^]*?<\/ref>/g, ''), before;
+  do {
+    before = text; // from the inside out
+    text = text.replace(/\{\{[^{}]*\}\}|\{\|[^{}]*\|\}|\[\[(?:File|Image):[^[\]]*\]\]/gi, '')
+      .replace(/\[\[(?!File:|Image:)(?:[^[\]|]*\|)?([^[\]|]*)\]\]/gi, '$1');
+  } while (text !== before);
+  text = text.replace(/\[https?:\S+ ([^\]]*)\]/g, '$1').replace(/'{2,}/g, '').replace(/ ?\([\s,;]*\)/g, '');
+  return new DOMParser().parseFromString(text, 'text/html').body.textContent;
+}
+
 function wikipedia() {
   const say = (...x) => $('revision').replaceChildren(...x);
   const ask = query => load('https://en.wikipedia.org/w/api.php?' + new URLSearchParams({format: 'json', formatversion: 2, origin: '*', ...query}));
@@ -273,13 +285,10 @@ function wikipedia() {
     const title = $('article').value.trim(), at = $('instant').value;
     say('Looking…');
     try {
-      const found = await ask({action: 'query', prop: 'revisions', titles: title, rvlimit: 1, rvstart: at.padEnd(19, ':00') + 'Z', rvprop: 'ids|timestamp'});
+      const found = await ask({action: 'query', prop: 'revisions', titles: title, rvlimit: 1, rvstart: at.padEnd(19, ':00') + 'Z', rvprop: 'ids|timestamp|content', rvslots: 'main', rvsection: 0});
       const revision = found.query.pages[0].revisions?.[0];
       if (!revision) return say(`Wikipedia had no article called “${title}” at that moment.`);
-      const {parse} = await ask({action: 'parse', oldid: revision.revid, prop: 'text', section: 0});
-      const doc = new DOMParser().parseFromString(parse.text, 'text/html');
-      doc.querySelectorAll('table,style,sup,.hatnote,.shortdescription,.mw-empty-elt,.ambox').forEach(x => x.remove());
-      const lead = [...doc.querySelectorAll('p')].map(p => p.textContent.trim()).filter(t => t.length > 60).slice(0, 2);
+      const lead = plain(revision.slots.main.content).split('\n').map(t => t.trim()).filter(t => t.length > 60).slice(0, 2);
       say(...lead.map(t => el('p', {textContent: t})), el('p', {className: 'note'},
         `Saved ${revision.timestamp.replace('T', ' ').replace('Z', ' UTC')}. `, el('a', {href: `https://en.wikipedia.org/w/index.php?oldid=${revision.revid}`, textContent: 'The whole revision'})));
     } catch {

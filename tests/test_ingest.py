@@ -28,6 +28,50 @@ def test_a_sample_is_not_taken_for_the_month(tmp_path, monkeypatch):
         assert [p[:2] for p in Corpus(tmp_path / "corpus", tmp_path / "slow").parts] == [want]
 
 
+def test_a_month_stays_until_its_replacement_is_complete(tmp_path, monkeypatch):
+    pytest.importorskip("pyarrow")
+    from asof import ingest
+    from asof._engine import Corpus
+    from asof.config import Settings
+    from asof.ingest import atlantic
+
+    settings = Settings(_env_file=None, data_dir=tmp_path)
+
+    def run(n, limit=None, replace=False, fail=False):
+        def rows(month, ahead):
+            yield from ((f"https://a.com/{i}", f"page {i} of {n}", 10, None) for i in range(n))
+            if fail:
+                raise OSError("the network is down")
+
+        monkeypatch.setattr(atlantic, "rows", rows)
+        ingest.ingest(settings, "2024-01", "atlantic-cc", limit, 1, replace=replace)
+
+    def pages():
+        corpus = Corpus(tmp_path / "corpus")
+        return len(corpus), corpus.get("https://a.com/1", 10).text
+
+    run(9, limit=3)
+    run(9, limit=3)  # the same sample again does nothing
+    assert pages() == (3, "page 1 of 9")
+    run(5)
+    run(6)
+    assert pages() == (5, "page 1 of 5")
+    with pytest.raises(OSError):
+        run(7, replace=True, fail=True)
+    with pytest.raises(SystemExit):
+        run(7, replace=True, limit=2)
+    assert pages() == (5, "page 1 of 5")
+    run(7, replace=True)
+    assert pages() == (7, "page 1 of 7")
+
+
+def test_a_page_never_counts_as_saved_before_it_was():
+    pytest.importorskip("huggingface_hub")
+    from asof.ingest.ccnews2024plus import unix
+
+    assert unix("1970-01-02T00:00:00.900Z") == DAY + 1 and unix("1970-01-02T00:00:00Z") == DAY
+
+
 def test_batches_stop_at_the_limit():
     assert [len(b) for b in batches(iter([()] * 10), 4)] == [4]
     assert [len(b) for b in batches(iter([()] * 10), None)] == [10]

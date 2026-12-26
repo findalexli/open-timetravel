@@ -1,8 +1,8 @@
 """Search and read as tools for an agent, over the Model Context Protocol.
 
 The date is in the address, http://localhost:8080/mcp/2024-09-11T00:00:00Z, which whoever runs the agent sets. The
-tools have no date to fill in, so the agent cannot ask for anything later. Adding ?without=polymarket,kalshi keeps pages
-that contain one of these words from it.
+tools have no date to fill in, so with them the agent cannot ask for anything later. An agent that can also run commands
+could call another address. Adding ?without=polymarket,kalshi keeps pages that contain one of these words from it.
 """
 
 from collections.abc import Callable
@@ -14,6 +14,7 @@ from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.routing import get_route_path
 
 from .search import as_result, mentions
 from .times import CutoffError, parse_cutoff
@@ -68,7 +69,7 @@ class Tools:
         request = Request(scope, receive)
         try:
             self.allow(request)
-            scope["cutoff"] = parse_cutoff(scope["path"].rsplit("/", 1)[-1])
+            scope["cutoff"] = parse_cutoff(get_route_path(scope).strip("/"))  # the date and nothing else
             words = request.query_params.get("without", "").lower().split(",")
             scope["without"] = tuple(w.strip() for w in words if w.strip())
         except HTTPException as e:
@@ -93,7 +94,7 @@ class Tools:
         found = [as_result(h, cutoff, 500, 0) for h in hits]
         return (
             "\n\n".join(
-                f"{r['title']}\n{r['url']}\nsaved {r['capture_time'][:16]}"
+                f"{r['title']}\n{r['url']}\nsaved {r['capture_time']}"
                 + (f", published {r['date'][:10]}" if r["date"] else "")
                 + f"\n{r['snippet']}"
                 for r in found
@@ -113,4 +114,4 @@ class Tools:
             if len(page.content) > PAGE_CHARS
             else ""
         )
-        return f"{page.title or page.url}\nsaved {page.capture_time[:16]}\n\n{text}{more}"
+        return f"{page.title or page.url}\nsaved {page.capture_time}\n\n{text}{more}"

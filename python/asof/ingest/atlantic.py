@@ -2,7 +2,7 @@
 
 Rows name the WARC file they came from but not the time each page was saved. We use the time the *next*
 file was started. A late time can hide a page from a search; only an early one could show it too soon.
-Checked against 545,450 exact times, it was early for 0.003% of pages (eval/capture_times.py).
+It was not early for any page whose exact time we looked up (eval/capture_times.py).
 """
 
 import gzip
@@ -71,12 +71,17 @@ def next_month(month: str) -> str:
 
 def file_times(month: str) -> list[int]:
     """When each of a month's WARC files was started."""
+    return sorted(unix(FILE_TIME.search(name)[1]) for name in file_names(month))
+
+
+def file_names(month: str) -> list[str]:
     listing = f"https://data.commoncrawl.org/crawl-data/CC-NEWS/{month.replace('-', '/')}/warc.paths.gz"
     r = httpx.get(listing, timeout=60)
     if r.status_code == 404:  # not published yet
         return []
     r.raise_for_status()
-    return sorted(unix(t) for t in FILE_TIME.findall(gzip.decompress(r.content).decode()))
+    paths = gzip.decompress(r.content).decode().split()
+    return [path.rsplit("/", 1)[-1] for path in paths if FILE_TIME.search(path)]
 
 
 def unix(ts14: str) -> int:

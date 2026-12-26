@@ -18,6 +18,7 @@ import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
@@ -57,6 +58,10 @@ WITHOUT = [
 ]
 
 
+class Unfair(Exception):
+    """The model saw something it should not have. This stops the run."""
+
+
 def ask(question: dict, at: str, api: str | None, model: str, effort: str) -> tuple[dict, list[dict]]:
     """The answer, and everything that was said on the way to it."""
     prompt = (
@@ -85,7 +90,8 @@ def ask(question: dict, at: str, api: str | None, model: str, effort: str) -> tu
     if not end or not end.get("structured_output"):
         raise RuntimeError(f"no answer: {(out.stderr or str(end))[-300:]}")
     given = next(m for m in said if m.get("subtype") == "init")["tools"]
-    assert sorted(t for t in given if t != "StructuredOutput") == sorted(TOOLS if api else []), given
+    if sorted(t for t in given if t != "StructuredOutput") != sorted(TOOLS if api else []):
+        raise Unfair(f"the model had other tools: {given}")
     return end, said
 
 
@@ -103,11 +109,13 @@ def read_and_searched(said: list[dict], at: str) -> dict:
                 body = part["content"]
                 text = body if isinstance(body, str) else "".join(b.get("text", "") for b in body)
                 shown = "" if text.startswith("Could not read") else text.lower()
-                assert not any(w in shown for w in WITHOUT), "a page with betting odds was shown"
-                for saved in re.findall(r"^saved (\S{16})", text, re.M):
-                    assert saved <= at[:16], f"a page saved {saved} was shown as of {at}"
+                if any(w in shown for w in WITHOUT):
+                    raise Unfair("a page with betting odds was shown")
+                for saved in re.findall(r"^saved ([^\s,]+)", text, re.M):
+                    if datetime.fromisoformat(saved) > datetime.fromisoformat(at):
+                        raise Unfair(f"a page saved {saved} was shown as of {at}")
                 if call["name"] == TOOLS[0]:
-                    shown = re.findall(r"^(.+)\n(https?://\S+)\nsaved (\S{16})", text, re.M)
+                    shown = re.findall(r"^(.+)\n(https?://\S+)\nsaved ([^\s,]+)", text, re.M)
                     pages = [{"title": t[:160], "url": u, "saved": s} for t, u, s in shown]
                     searches.append({"query": call["input"].get("query"), "pages": pages})
                 else:

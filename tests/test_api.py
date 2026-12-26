@@ -100,6 +100,11 @@ def test_bad_cutoffs_are_rejected(api, cutoff):
     assert api.post("/v1/search", json={"query": "x", "snapshot_as_of": cutoff}).status_code == 400
 
 
+def test_an_empty_date_is_not_the_present(api):
+    assert api.post("/v1/search", json={"query": "x", "snapshot_as_of": ""}).status_code == 400
+    assert api.post("/v1/fetch", json={"urls": ["a.com/fed"], "snapshot_as_of": ""}).status_code == 400
+
+
 def test_a_misspelled_date_is_an_error_and_not_a_search_of_today(api):
     late = {"as_of": "2024-09-11T00:00:00Z"}
     assert api.post("/v1/search", json={"query": "x"} | late).status_code == 422
@@ -120,15 +125,23 @@ def test_refuses_to_start_open(tmp_path):
 
 
 def test_strict_leaves_out_pages_that_mention_later_dates(tmp_path):
-    late = "It happened on October 1, 2025. Then on October 2, 2025 it ended."
+    late = "It happened on October 1, 2025."
     w = PartWriter(tmp_path / "corpus", "2024", "test")
     w.add([(f"https://a{i}.com", f"rates {late if i < 40 else ''}", at(2024, 9, 1), None) for i in range(60)])
+    # The best two pages of this site mention later dates. They must not take the place of the third.
+    w.add(
+        [
+            (f"https://b.com/{i}", f"# Rates\n\n{late if i < 2 else ''}", at(2024, 9, 2), None)
+            for i in range(3)
+        ]
+    )
     w.finish()
     seal(tmp_path / "corpus")
     with TestClient(create_app(Settings(_env_file=None, data_dir=tmp_path, allow_anonymous=True))) as api:
         body = {"query": "rates", "snapshot_as_of": "2024-09-11T00:00:00Z", "max_results": 20, "strict": True}
         results = api.post("/v1/search", json=body).json()["results"]
-    assert len(results) == 20 and not any(r["leak_signals"]["suspicious"] for r in results)
+    assert len(results) == 20 and not any(r["leak_signals"]["later_dates"] for r in results)
+    assert "https://b.com/2" in [r["url"] for r in results]
 
 
 def test_an_agent_cannot_see_past_the_date_in_the_address(api):
@@ -158,5 +171,7 @@ def test_an_agent_cannot_see_past_the_date_in_the_address(api):
     assert "blocked" in call(f"{before}?without=may%20cut", "read", url="https://a.com/fed")
     assert "Fed weighs rate cut" in call(f"{before}?without=polymarket", "search", query="Fed rates")
 
+    assert "saved 2024-09-01T00:00:00Z" in call(before, "read", url="https://a.com/fed")
     assert ask("yesterday", "tools/list").status_code == 400
+    assert ask(f"{before}/{after}", "tools/list").status_code == 400
     assert api.post(f"/mcp/{before}", json={}, headers={"authorization": "Bearer wrong"}).status_code == 401

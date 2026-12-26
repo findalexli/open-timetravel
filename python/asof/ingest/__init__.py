@@ -27,6 +27,8 @@ def ingest(
 ) -> None:
     from . import atlantic, ccnews, ccnews2024plus
 
+    if replace and limit:
+        raise SystemExit("--replace builds a whole month, so it cannot be combined with --limit")
     read, suffix = {
         "atlantic-cc": (atlantic.rows, ""),
         "ccnews2024plus": (ccnews2024plus.rows, "-ccnews2024plus"),
@@ -35,31 +37,36 @@ def ingest(
             "-cc-news",
         ),
     }[dataset]
-    corpus, text = settings.corpus_dir, settings.text_dir
+    corpus, text = settings.corpus_dir, settings.text_dir or settings.corpus_dir
     dates = Dates(settings.data_dir / "dates")
     for month in months_in(months):
-        name = month + suffix
-        if (corpus / f"{name}.index").exists():
-            if not replace:
-                log.info("%s: already there", name)
-                continue
-            remove(corpus, text, name)
-        start = time.monotonic()
         # A sample goes by another name, so that it is not taken for the whole month later.
-        sample = f"{name}-sample"
-        writer = PartWriter(corpus, sample if limit else name, dataset, text, level)
+        whole, sample = month + suffix, f"{month}{suffix}-sample"
+        name = sample if limit else whole
+        there = [n for n in (whole, name) if (corpus / f"{n}.index").exists()]
+        if there and not replace:
+            log.info("%s: already there", there[0])
+            continue
+        start = time.monotonic()
+        # Built in a folder of its own, so that the month it replaces stays until this one is complete.
+        remove(corpus / "building", text / "building", name)
+        writer = PartWriter(corpus / "building", name, dataset, text / "building", level)
         for batch in batches(read(month, ahead=2 if limit else 8), limit):
             writer.add(dates.fill(batch))
         pages = writer.finish()
         log.info("%s: %s pages in %.0f s", name, f"{pages:,}", time.monotonic() - start)
+        for folder, file in ((text, f"{name}.text.zst"), (corpus, f"{name}.index")):
+            (folder / "building" / file).replace(folder / file)
         if not limit:
             remove(corpus, text, sample)
+        if there:
+            seal(corpus, text)  # now, because a corpus does not open with a month that has changed
     log.info("%s copies replaced by a newer one", f"{seal(corpus, text):,}")
 
 
-def remove(corpus: Path, text: Path | None, name: str) -> None:
+def remove(corpus: Path, text: Path, name: str) -> None:
     (corpus / f"{name}.index").unlink(missing_ok=True)
-    ((text or corpus) / f"{name}.text.zst").unlink(missing_ok=True)
+    (text / f"{name}.text.zst").unlink(missing_ok=True)
 
 
 def batches(rows: Iterator[Row], limit: int | None) -> Iterator[list[Row]]:

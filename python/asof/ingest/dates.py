@@ -1,7 +1,7 @@
 """Publication dates by URL.
 
 The Atlantic text has no page metadata, so most of its pages have no publication date. Two other CC-NEWS
-datasets kept the date for the same URLs. This builds one sorted table from them (6 GB for about
+datasets kept the date for the same URLs, sometimes from another copy of the page. This builds one sorted table from them (6 GB for about
 500 million URLs) that ingest looks dates up in. Ingest works without it; more pages are then undated.
 """
 
@@ -26,8 +26,7 @@ class Dates:
         self.table = np.memmap(table, ENTRY, "r") if table.exists() else None
 
     def fill(self, rows: list[tuple]) -> list[tuple]:
-        """Add the publication date to rows that have none. The writer drops dates over a day later than the
-        capture."""
+        """Add the publication date to rows that have none. The writer drops dates after the day of the capture."""
         missing = [i for i, r in enumerate(rows) if r[3] is None]
         if self.table is None or not missing:
             return rows

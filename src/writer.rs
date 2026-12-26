@@ -60,8 +60,8 @@ impl PartWriter {
     pub fn add(&mut self, rows: Vec<Row>) -> Result<()> {
         let drafts = rows.into_par_iter().map(|r| {
             ensure!((0..u32::MAX as i64).contains(&r.saved), "{} has an impossible save time", r.url);
-            // A page cannot have been published after it was saved. One day is allowed for time zones.
-            let published = r.published.filter(|p| *p <= r.saved + DAY).map_or(0, |p| p / DAY);
+            // A page cannot have been published on a day after it was saved.
+            let published = r.published.map(|p| p / DAY).filter(|day| *day <= r.saved / DAY).unwrap_or(0);
             Ok(Draft {
                 key: url::key(&r.url),
                 saved: r.saved as u32,
@@ -85,6 +85,7 @@ impl PartWriter {
         pages.dedup_by(|b, a| a.key == b.key && order(a) == order(b));
 
         let (index, index_file) = Partial::create(&self.index)?;
+        ensure!(!self.index.exists(), "another process has written {}", self.index.display());
         let (text, text_file) = Partial::create(&self.text)?;
         let mut texts = BufWriter::new(text_file);
         let (mut frames, mut chunks) = (vec![], vec![]);

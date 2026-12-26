@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import math
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -38,4 +39,4 @@ def unix(value: str | None) -> int | None:
         t = datetime.fromisoformat(value)
     except (TypeError, ValueError):
         return None
-    return int((t if t.tzinfo else t.replace(tzinfo=UTC)).timestamp())
+    return math.ceil((t if t.tzinfo else t.replace(tzinfo=UTC)).timestamp())  # never earlier than it was

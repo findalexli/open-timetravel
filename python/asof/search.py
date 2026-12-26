@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -55,9 +56,14 @@ class Search:
 
         since = unix(cutoff) - days * 86_400 if days else 0
         limit = 60 if self.reranker else max_results + 5
+        per_site = 0 if sites else self.settings.max_per_site
+        picky = strict or bool(without)  # then a site's places go to its first pages that are wanted
         while True:
-            found = await asyncio.to_thread(self._from_corpus, query, cutoff, limit, sites or [], since)
+            found = await asyncio.to_thread(
+                self._from_corpus, query, cutoff, limit, sites or [], since, 0 if picky else per_site
+            )
             hits = one_copy_each([h for h in found if wanted(h)])
+            hits = first_of_each_site(hits, per_site) if picky else hits
             if len(hits) >= max_results or len(found) < limit:
                 break
             limit *= 4
@@ -66,9 +72,8 @@ class Search:
         return hits[:max_results]
 
     def _from_corpus(
-        self, query: str, cutoff: datetime, limit: int, sites: list[str], since: int
+        self, query: str, cutoff: datetime, limit: int, sites: list[str], since: int, per_site: int
     ) -> list[Hit]:
-        per_site = 0 if sites else self.settings.max_per_site
         pages = self.corpus.search(query, unix(cutoff), limit, sites, per_site, since)
         return [
             Hit(p.url, p.title, p.text, p.source, utc(p.saved), utc(p.published), p.score, p.passage)
@@ -101,6 +106,16 @@ def one_copy_each(hits: list[Hit]) -> list[Hit]:
                 break
         else:
             copies.append((h, words))
+            kept.append(h)
+    return kept
+
+
+def first_of_each_site(hits: list[Hit], n: int) -> list[Hit]:
+    """At most `n` pages of a site, or all if `n` is 0."""
+    seen, kept = Counter(), []
+    for h in hits:
+        seen[site(h.url)] += 1
+        if not n or seen[site(h.url)] <= n:
             kept.append(h)
     return kept
 

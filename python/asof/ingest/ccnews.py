@@ -7,6 +7,7 @@ current month only reads what is new.
 
 import gzip
 import logging
+import math
 import re
 import tempfile
 from collections.abc import Iterator
@@ -90,7 +91,7 @@ def read(warc: str, kept: Path) -> int:
                 if page:
                     text, published = page
                     found.append(
-                        (r.headers["WARC-Target-URI"], text, int(r.record_date.timestamp()), published)
+                        (r.headers["WARC-Target-URI"], text, math.ceil(r.record_date.timestamp()), published)
                     )
     unfinished = kept.with_suffix(".unfinished")
     columns = zip(*found, strict=True) if found else [[]] * 4

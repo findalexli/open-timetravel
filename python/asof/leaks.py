@@ -54,7 +54,7 @@ def later_dates(text: str, cutoff: datetime) -> dict:
                 planned += 1
             else:
                 reported.append(words)
-    return {"later_dates": reported[:5], "future_mentions": planned, "suspicious": len(reported) >= 2}
+    return {"later_dates": reported[:5], "future_mentions": planned, "suspicious": bool(reported)}
 
 
 def date_from_text(text: str, saved: datetime) -> datetime | None:

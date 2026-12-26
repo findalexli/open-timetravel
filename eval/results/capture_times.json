@@ -1,0 +1,16 @@
+{
+ "all_pages_of_files_read": {
+  "pages": 4497786,
+  "assigned_too_early": 0,
+  "least_margin_seconds": 0,
+  "median_margin_seconds": 3603
+ },
+ "last_pages_of_sampled_files": {
+  "pages": 11319,
+  "assigned_too_early": 0,
+  "least_margin_seconds": 0,
+  "median_margin_seconds": 9,
+  "files": 122,
+  "files_overtaken": []
+ }
+}

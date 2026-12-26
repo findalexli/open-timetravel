@@ -100,9 +100,12 @@ class CommonCrawl:
             raise ArchiveError(f"commoncrawl: {e}") from e
         for record in ArchiveIterator(io.BytesIO(data)):
             if record.rec_type == "response":
+                saved, url = map(record.rec_headers.get_header, ("WARC-Date", "WARC-Target-URI"))
+                if saved[:19] != f"{capture.time:%Y-%m-%dT%H:%M:%S}" or urlkey(url) != urlkey(capture.url):
+                    break
                 kind = record.http_headers.get_header("content-type") or ""
                 return Body(record.content_stream().read(), kind)
-        raise ArchiveError("commoncrawl: no response in the archived record")
+        raise ArchiveError(f"commoncrawl: the file does not hold the copy from {capture.time}")
 
 
 def add_new_crawls() -> None:

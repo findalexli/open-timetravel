@@ -172,6 +172,25 @@ def test_later_pages_do_not_change_earlier_results(tmp_path):
     assert found["alone"] == found["same month"] == found["next month"]
 
 
+def test_a_later_page_does_not_change_which_of_two_equal_pages_is_first(tmp_path):
+    same = "# Bank cuts interest rates"
+    parts = {"A": [("https://a.com/story", same, DAY)], "B": [("https://b.com/story", same, DAY)]}
+    before = [p.url for p in build(tmp_path / "1", parts).search("bank", 2 * DAY)]
+    parts["A"].append(("https://c.com/other", "nothing to do with it", 3 * DAY))
+    assert [p.url for p in build(tmp_path / "2", parts).search("bank", 2 * DAY)] == before
+
+
+def test_a_date_after_the_day_a_page_was_saved_is_dropped(tmp_path):
+    w = PartWriter(tmp_path, "1", "test")
+    saved = 10 * DAY + 60
+    w.add([(f"https://a.com/{day}", "x", saved, day * DAY) for day in (9, 10, 11)])
+    w.finish()
+    seal(tmp_path)
+    corpus = Corpus(tmp_path)
+    found = [corpus.get(f"https://a.com/{day}", saved).published for day in (9, 10, 11)]
+    assert found == [9 * DAY, 10 * DAY, None]
+
+
 def test_a_word_on_every_page_still_finds_them(tmp_path):
     corpus = build(tmp_path, {"1": [(f"https://a{i}.com", "quartz " * (i % 3 + 1), 1) for i in range(5000)]})
     assert len(corpus.search("quartz", 2, 6000)) == 5000

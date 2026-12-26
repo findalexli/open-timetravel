@@ -17,6 +17,10 @@ from . import ArchiveError, Body, Capture, usable
 REPLAY = re.compile(r"/(\d{14})(?:id_)?/(.+)$")
 
 
+def is_after(served: str, time: datetime) -> bool:
+    return parsedate_to_datetime(served) > time
+
+
 class Replay:
     name: str
     replay: str
@@ -47,9 +51,11 @@ class Replay:
             raise ArchiveError(f"{self.name}: {e}") from e
 
     async def _with_target(self, capture: Capture) -> Capture:
-        location = (await self._get(capture)).headers.get("location", "")
+        r = await self._get(capture)
+        location, served = r.headers.get("location", ""), r.headers.get("memento-datetime")
         archived = REPLAY.search(location)
-        if not location or (archived and archived[1] > capture.at[0]):
+        late = (archived and archived[1] > capture.at[0]) or (served and is_after(served, capture.time))
+        if not location or late or not (archived or served):
             raise ArchiveError(f"{self.name} no longer replays the redirect from {capture.at[0]}")
         target = archived[2] if archived else location
         return Capture(self.name, capture.url, capture.time, capture.status, target, capture.at)
@@ -57,7 +63,7 @@ class Replay:
     async def read(self, capture: Capture) -> Body:
         r = await self._get(capture)
         served = r.headers.get("memento-datetime")
-        if r.is_redirect or not served or parsedate_to_datetime(served) > capture.time:
+        if r.is_redirect or not served or is_after(served, capture.time):
             raise ArchiveError(f"{self.name} no longer replays the copy from {capture.at[0]}")
         return Body(r.content, r.headers.get("content-type", ""))
 

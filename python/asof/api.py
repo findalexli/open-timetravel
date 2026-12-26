@@ -132,7 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/v1/fetch", dependencies=[Depends(caller)])
     async def fetch(q: FetchRequest) -> dict:
-        cutoff = cutoff_of(q.snapshot_as_of) if q.snapshot_as_of else None
+        cutoff = None if q.snapshot_as_of is None else cutoff_of(q.snapshot_as_of)
         pages = await asyncio.gather(
             *(services.fetcher.fetch(u, cutoff, q.freshness == "fast") for u in q.urls)
         )

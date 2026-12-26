@@ -16,6 +16,10 @@ def test_dates_reported_after_the_cutoff_are_flagged():
     }
 
 
+def test_one_later_date_is_enough():
+    assert later_dates("Alice won on October 20, 2026.", CUTOFF)["suspicious"]
+
+
 def test_planned_dates_are_not():
     found = later_dates("The runoff will be held on 25 October 2026.", CUTOFF)
     assert not found["suspicious"] and found["future_mentions"] == 1

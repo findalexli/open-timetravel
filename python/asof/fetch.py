@@ -79,7 +79,7 @@ class Fetcher:
         archives = [a for a in self.archives.values() if a.name not in skip]
         if any(a.name == "wikipedia" for a in archives):
             capture = await self._lookup(self.archives["wikipedia"], url, cutoff, ok_only)
-            if capture:
+            if capture:  # its history has every version, so no archive can have a newer one
                 return capture
         archives = [a for a in archives if a.name != "wikipedia"]
 
@@ -114,10 +114,12 @@ class Fetcher:
     # Reading
 
     async def _as_of(self, url: str, cutoff: datetime, fast: bool) -> Fetched:
-        here, ok_only, skip, hops = url, False, set(), []
+        here, ok_only, skip, hops, unread = url, False, set(), [], None
         while len(hops) <= 5:
             capture = await self.resolve(here, cutoff, ok_only, fast, skip)
             if capture is None:
+                if unread:  # there is a copy, so this is not "no copy"
+                    raise unread
                 return Fetched(url, "no_content", redirects=hops, error="no copy saved by the cutoff")
             assert capture.time <= cutoff
             if capture.redirect:
@@ -131,8 +133,7 @@ class Fetcher:
             except ArchiveError as e:
                 log.info("%s", e)
                 skip.add(capture.archive)
-                if skip >= self.archives.keys():
-                    raise
+                unread = e
                 continue
             return self._result(url, capture, page, cutoff, hops)
         return Fetched(url, "no_content", redirects=hops, error="too many redirects")

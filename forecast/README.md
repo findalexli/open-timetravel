@@ -7,8 +7,8 @@ that ends on that day. Its odds are scored against what happened and against the
 ends, and how far is it from the market?
 
 **Answer.** Reading the news helps, and the market is still better. The questions and the design below were
-[published](https://github.com/findalexli/asof/tree/3469701/forecast) before any of the test forecasts were made. You can
-[play the same questions yourself](https://lishengzhi.com/asof/#forecast).
+[published](https://github.com/findalexli/asof/tree/3469701/forecast) before any of the test forecasts were made. You
+can [play most of the Polymarket questions yourself](https://lishengzhi.com/asof/#forecast).
 
 | 196 settled questions, 87 stories | Brier score | 95% interval |
 |---|---|---|
@@ -19,13 +19,13 @@ ends, and how far is it from the market?
 | **News minus market** | **+0.033** | 0.005 to 0.065 |
 
 Lower is better, and always saying 50% scores 0.25. On some dates the answer was all but public and the market said so.
-Leaving out the dates with a price above 95% or below 5% changes little: -0.049 (-0.088 to -0.016) against memory, +0.030
-(0.001 to 0.062) against the market.
+Leaving out the dates with a price above 95% or below 5% changes little: -0.049 (-0.088 to -0.016) against memory,
++0.030 (0.001 to 0.062) against the market.
 
-The market's price is the last one before the moment Opus was asked. Does its lead hang on that moment? Averaged over the
-day before, the lead is 0.028 (-0.000 to 0.060), and over the week before 0.024 (-0.004 to 0.059). So the market looks
-better, but chance is not ruled out. We added this check after seeing the results. ForecastBench's questions come without
-past prices and keep the one price.
+The market's price is the last one before the moment Opus was asked. Does its lead hang on that moment? Averaged over
+the day before, the lead is 0.028 (-0.000 to 0.060), and over the week before 0.024 (-0.004 to 0.059). So the market
+looks better, but chance is not ruled out. We added this check after seeing the results. ForecastBench's questions come
+without past prices and keep the one price.
 
 ## What else the answers show
 
@@ -54,7 +54,7 @@ sees slightly different results.
 
 206 questions, none of them used while this was built. 28 come from
 [ForecastBench](https://www.forecastbench.org), whose authors drew them before anybody knew the answers, and 178 from
-Polymarket, picked by [a rule](questions.py) that looks only at what was known on the day of asking. They fall into
+Polymarket, picked by [a rule](questions.py) that does not look at the outcome. They fall into
 91 stories, such as the Spanish election, whose questions are right or wrong together. Ten had not settled on
 December 25 and are left out of the scores for now.
 
@@ -64,11 +64,11 @@ December 25 and are left out of the scores for now.
 | Second | Brier score with search minus the market's |
 | Everything else | exploratory: each date by itself, kinds of question, calibration, the average of model and market |
 
-**What it can show.** In the pilot, on 90 other questions, search improved the score by 0.056 (95% interval 0.005 to
-0.11), and by 0.035 (-0.02 to 0.09) on their first dates alone. With the spread seen there, this test would detect an
-effect of about 0.06 four times out of five. Published effects run from nothing to 0.04, so an
-interval that includes zero is quite possible, and would be reported as such. It cannot show that a model beats the
-market: the best one in [Prophet Arena](https://arxiv.org/abs/2510.17638) led by 0.003.
+**What it can show.** In the pilot, on 90 other questions, search improved the score by 0.056 (95% interval -0.003 to
+0.124), and by 0.035 (-0.025 to 0.103) on their first dates alone. 51 of its question-dates were never answered. With
+the spread seen there, this test would detect an effect of about 0.06 four times out of five. Published effects run from
+nothing to 0.04, so an interval that includes zero is quite possible, and would be reported as such. It cannot show that
+a model beats the market: the best one in [Prophet Arena](https://arxiv.org/abs/2510.17638) led by 0.003.
 
 ## Choices, and whom they follow
 
@@ -88,9 +88,13 @@ market: the best one in [Prophet Arena](https://arxiv.org/abs/2510.17638) led by
 The model is not told what day it is by accident: Claude Code adds today's date to every conversation, and `forecast.py`
 turns that off.
 
+**Corrected on December 26, after a review.** The pilot's intervals above were the narrower of the two we compute, and
+the rule was said to use only what was known on the day of asking. Neither changes a question or a result.
+
 **Known weaknesses.** Polymarket's scheduled ends and trading volumes are read today, not as they stood on the day of
-asking. Many of the questions traded little, so their prices are a weaker yardstick. News is in English, from the sites
-that Common Crawl follows.
+asking. So a question that reached the least volume of $1,000 only later is in the test, and markets that settled as
+neither Yes nor No are not. Many of the questions traded little, so their prices are a weaker yardstick. News is in
+English, from the sites that Common Crawl follows.
 
 ## Run it
 
@@ -102,10 +106,13 @@ ASOF_ALLOW_ANONYMOUS=true ASOF_ARCHIVES='[]' uv run asof serve
 
 cd forecast
 Q="questions/forecastbench.jsonl questions/test.jsonl"
-uv run python forecast.py $Q --results results/test.jsonl --search http://localhost:8080
-uv run python forecast.py $Q --results results/test.jsonl
-uv run python score.py $Q --results results/test.jsonl
+M=claude-sonnet-5-6
+uv run python forecast.py $Q --model $M --results results/$M.jsonl --search http://localhost:8080
+uv run python forecast.py $Q --model $M --results results/$M.jsonl
+uv run python score.py $Q --results results/$M.jsonl
 ```
+
+Answers that are already in the results file are kept. Our own are in `results/test.jsonl`.
 
 Any agent that speaks MCP can use the same tools, at `http://localhost:8080/mcp/<date>`.
 

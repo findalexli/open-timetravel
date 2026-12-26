@@ -15,8 +15,8 @@ browser](https://lishengzhi.com/asof/).
 2. Our own search engine, written in Rust, packs the text and the index into 261 GB, [two files for each
    month](#how-it-is-stored).
 3. A search sees only what had been saved by your date, [in the version that was current then](#how-the-cutoff-works).
-4. We checked. A language model read 1,000 results for prediction markets that have since been settled, and found
-   [none that gave the answer away](#does-it-leak).
+4. We checked. A language model read 1,000 search results for past dates and found
+   [nothing from after the date](#does-it-leak) in any of them.
 
 Finding the ten best pages takes the engine about 40 ms. Five companies sell something similar as a hosted API;
 [here is how they compare](https://lishengzhi.com/asof/#others).
@@ -59,7 +59,7 @@ curl localhost:8080/v1/search -H 'content-type: application/json' -d '{
 | `days` | | only pages saved in the last so many days before that time |
 | `max_results` | 10 | up to 50 |
 | `search_domain_filter` | | list of sites, subdomains included |
-| `strict` | `false` | drop results that mention later dates |
+| `strict` | `false` | drop results whose text reports something dated more than two days later |
 | `max_snippet_chars`, `max_content_chars` | 600, 0 | set the second to get page text with each result |
 
 Each result has a `title`, `url`, `snippet`, `date` (published, if known), `capture_time` (when this copy was
@@ -67,9 +67,9 @@ saved), `archive` and `leak_signals` (dates after the cutoff found in the text).
 returned once.
 
 `POST /v1/fetch` takes up to 20 `urls` and a `snapshot_as_of`, and returns each page as it was saved by that time.
-Pages in your corpus come from there. For others it asks Common Crawl, the Wayback Machine, Arquivo.pt or
-Wikipedia's history. `"freshness": "best"` asks all of them every time and returns the newest copy, which takes
-seconds.
+Pages in your corpus come from there. For others it asks Common Crawl (the six crawls before the date), the Wayback
+Machine or Arquivo.pt. `"freshness": "best"` compares all of them and returns the newest copy, which takes seconds the
+first time. Wikipedia articles always come from Wikipedia's own history.
 
 ### For agents
 
@@ -79,7 +79,8 @@ seconds.
 claude mcp add --transport http news http://localhost:8080/mcp/2024-01-10T00:00:00Z
 ```
 
-The date is in the address, which you set. The tools have no date to fill in, so an agent can't look past it.
+The date is in the address, which you set. The tools have no date to fill in, so with them an agent can't look past it.
+One that can also run commands could call another address, so give it only these tools if that matters.
 
 ### Keys and settings
 
@@ -92,7 +93,7 @@ You could ask it about the future and wait months to find out. Or you could go b
 the news saved by then.
 
 We did that with Claude Opus 5.6, on questions about November and December 2026, after its training data ends. It
-answered each one on up to three dates, once from memory and once with asof's search. Lower is better, and always saying
+answered each one on up to three dates, from memory and with asof's search. Lower is better, and always saying
 50% scores 0.25.
 
 | 196 settled questions | Brier score | 95% interval |
@@ -103,7 +104,7 @@ answered each one on up to three dates, once from memory and once with asof's se
 
 Reading the news helped by 0.052 (0.019 to 0.091), and the market was still better.
 [Play against it](https://lishengzhi.com/asof/#forecast), or read [how the test was built](forecast). Its questions and
-rules were public before the first answer. The same scripts test any Claude model, and any other agent can use the
+rules were public before the first answer. The same scripts test any other Claude model, and any other agent can use the
 search.
 
 ## How the cutoff works
@@ -111,13 +112,17 @@ search.
 **Each copy has a lifespan.** News pages are edited after they are published. A copy is visible from the moment
 it was saved until the next copy of the same URL was saved, so a search finds the text as it stood on the date.
 
-**Later months stay closed.** The corpus is stored by month. A search opens the months up to its date, and only
-months that had ended by then decide how rare a word is. Adding next month's news cannot change last month's
-results.
+**Later pages play no part.** Only pages saved by the date can be found, and only they decide how rare a word is and
+which page comes first. Adding next month's news cannot change last month's results.
 
-**Redirects are not trusted.** Asked for a copy it can't show, the Wayback Machine redirects to the nearest
-one, which may be from after the cutoff. Every hop is looked up again as of the date. If an archive can't be
-reached, the answer is an error and not "no copy".
+**Redirects are not trusted.** Asked for a copy it can't show, the Wayback Machine redirects to the nearest one, which
+may be from after the cutoff. Every hop is looked up again as of the date, and a copy is used only if the archive
+confirms when it was saved. If an archive can't be reached or can't show its copy, and no other has one, the answer is
+an error and not "no copy".
+
+**Publication dates are the exception.** Most of the text comes without them. `asof dates` adds them from two other
+datasets, which may have read them from a later copy of the page. They are shown with a result and never used to find
+it, and a date after the day of the copy is left out.
 
 ## How it is stored
 
@@ -167,13 +172,15 @@ does much more than we needed.
 | News headlines | 1 of 660 | 0.03 to 0.85% |
 | Prediction markets, no cutoff | 135 of 155 | 81 to 91% |
 
-[eval/leaks.py](eval/leaks.py) searches 100 settled prediction markets as of a week before they closed, and 100
-news headlines as of two days before the article was saved. A language model then reads every page that comes back
-and flags anything nobody could have known yet. The last row runs 30 of the markets without a cutoff, to show that
-the judge catches leaks when they are there.
+[eval/leaks.py](eval/leaks.py) searches 100 settled prediction markets as of a week before they closed, and 100 news
+headlines as of two days before the article was saved. A language model then reads the first 6,000 characters of every
+page that comes back and flags anything nobody could have known yet. A market's answer can be known before it closes:
+Hunter Biden had been pardoned for six weeks when we searched for whether he would be. That is no leak. Some pages came
+back for several markets, so the 1,000 are 927 different ones. The last row runs 30 of the markets without a cutoff, to
+show that the judge catches leaks when they are there.
 
-The one flagged page is a typo. It was saved in January 2019 and says "late 2019", and
-[so does the Wayback Machine's copy](https://web.archive.org/web/20190203005133/https://www.kenya-today.com/news/breaking-hon-moses-kuria-resigns-as-gatundu-south-mp)
+The one flagged page is a typo. It was saved in January 2019 and says "late 2019", and [so does the Wayback Machine's
+copy](https://web.archive.org/web/20190203005133/https://www.kenya-today.com/news/breaking-hon-moses-kuria-resigns-as-gatundu-south-mp)
 from that February.
 
 The last two rows were measured with version 0.2, which also asked a live search engine. They count only the pages
@@ -200,10 +207,10 @@ every Common Crawl news crawl as plain text, and
 [ccnews2024plus](https://huggingface.co/datasets/AbedGarra/ccnews2024plus) for recent months. An interrupted run
 starts again at the month it was on. Over the last year, a month of news took 1.7 GB on average.
 
-Atlantic-CC doesn't record when each page was saved, only which crawl file it is in. We use the time the next
-file was started, so a page can appear later than it should. It appeared earlier than it should for 0.003% of
-pages, by up to two days, when checked against
-[545,450 exact times](https://github.com/findalexli/asof/blob/v0.1.0/eval/results/atlantic_capture_bound.json).
+Atlantic-CC doesn't record when each page was saved, only which crawl file it is in. We use the time the next file was
+started, so a page can appear later than it should, by an hour in the median. We found none that appears too early: not
+among 4.5 million pages of late 2026 whose exact times we have, nor among the last pages of one file from every month
+since August 2016 ([eval/capture_times.py](eval/capture_times.py)).
 
 To put the API on the internet from the same machine, see [scripts/serve-public.sh](scripts/serve-public.sh).
 
@@ -211,7 +218,8 @@ To put the API on the internet from the same machine, see [scripts/serve-public.
 
 - Publishers that block Common Crawl are mostly missing.
 - About 12% of the pages it returns have no publication date. All have a save time, which is what the cutoff uses.
-- Archive timestamps are trusted. A page stamped too early gets through unless its own text mentions a later date.
+- Archive timestamps are trusted. A page stamped too early gets through. `strict` catches it if its text mentions a
+  later date.
 - The datasets left out near-duplicates, so some copies of a page that existed are not here.
 - Only English is stemmed. Other languages are indexed word for word.
 - The Wayback Machine allows about two requests a second, so fetching many old URLs is slow.

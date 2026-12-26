@@ -10,6 +10,7 @@ import json
 import re
 from collections import Counter
 from datetime import UTC, date, datetime, timedelta
+from functools import cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -98,8 +99,14 @@ def main() -> None:
     results = {}
     for r in lines(HERE / "results/test.jsonl"):
         results.setdefault((r["id"], r["at"], r["search"]), r)  # the first run
-    titles = {p["title"] for r in results.values() if r["search"] for s in r["searches"] for p in s["pages"]}
-    common = Counter(w for title in titles for w in set(words(title)))
+    shown = (p for r in results.values() if r["search"] for s in r["searches"] for p in s["pages"])
+    titles = {(p["saved"], p["title"]): set(words(p["title"])) for p in shown}
+
+    @cache
+    def common(day: str) -> Counter:
+        """How many headlines each word is in. The game must not pick headlines with the help of later ones."""
+        return Counter(w for (saved, _), ws in titles.items() if saved < day for w in ws)
+
     out = []
     for q in questions:
         asked = []
@@ -129,7 +136,7 @@ def main() -> None:
         recent = [p for p in first["pages"] if p[2] >= q["opened"][:10]] or first["pages"]
         later = pages(results[q["id"], q["ask"][1]["at"], True], first["at"]) if len(asked) > 1 else []
         first["pages"], asked[1:] = (
-            closest(q, recent if len(recent) > 9 else first["pages"], common, 6),
+            closest(q, recent if len(recent) > 9 else first["pages"], common(first["at"]), 6),
             [a | {"pages": []} for a in asked[1:]],
         )
         start = first["at"]
@@ -137,7 +144,7 @@ def main() -> None:
             {k: q[k] for k in ("id", "question", "event", "outcome", "url")}
             | ({"question": FIRST[q["id"]]} if q["id"] in FIRST else {})
             | {"ends": q["ends"][:10], "settled": q["settled"][:10], "asked": asked}
-            | {"later": closest(q, later, common, 3)}
+            | {"later": closest(q, later, common(asked[-1]["at"]), 3)}
             | {"curve": [[t, round(p, 3)] for t, p in q["curve"] if day(t) >= earlier(start, 21)]}
         )
     out.sort(key=lambda q: q["id"] not in FIRST)

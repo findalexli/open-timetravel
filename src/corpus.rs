@@ -21,6 +21,8 @@ use crate::part::Part;
 use crate::postings::penalties;
 use crate::url;
 
+const DAY: u32 = 86_400;
+
 pub struct Corpus {
     pub parts: Vec<Part>,
     pub penalties: [f32; 256], // see postings::penalties
@@ -71,7 +73,8 @@ impl Corpus {
             ensure!(part.id() == id, "{} has changed since `asof seal`", part.name);
         }
         let mut both: Vec<(Part, Replaced)> = parts.into_iter().zip(replaced).collect();
-        both.sort_by(|(a, _), (b, _)| (b.last, &b.name).cmp(&(a.last, &a.name))); // newest first
+        // Newest first, by name: equally good pages rank in this order, and a later page must not change it.
+        both.sort_by(|(a, _), (b, _)| b.name.cmp(&a.name));
         let (parts, replaced) = both.into_iter().unzip();
         Ok(Self { parts, penalties: penalties(), replaced })
     }
@@ -96,7 +99,10 @@ impl Corpus {
         let texts = self.read(pages, Part::text_frame_of, Part::texts)?;
         let page = |((url, text), (part, page)): ((String, String), &(usize, u32))| {
             let p = &self.parts[*part];
-            Page { url, text, source: p.source.clone(), saved: p.saved(*page), published: p.published(*page) }
+            let saved = p.saved(*page);
+            // A date after the copy was saved is not from the copy.
+            let published = p.published(*page).filter(|day| *day as u32 <= saved / DAY);
+            Page { url, text, source: p.source.clone(), saved, published }
         };
         Ok(urls.into_iter().zip(texts).zip(pages).map(page).collect())
     }
@@ -147,6 +153,8 @@ impl Corpus {
 /// Work out when each copy was replaced, for every part in the directory, and make those parts the corpus.
 /// The parts are already sorted by URL, so this is one merge through all of them.
 pub fn seal(index: &Path, text: &Path) -> Result<usize> {
+    // Held until the end, so that of two processes the second also sees the parts of the first.
+    let (partial, mut file) = Partial::wait(&index.join("lifespans"))?;
     let mut names: Vec<String> = fs::read_dir(index)?
         .map(|e| Ok(e?.file_name().to_string_lossy().into_owned()))
         .collect::<Result<Vec<_>>>()?
@@ -185,7 +193,6 @@ pub fn seal(index: &Path, text: &Path) -> Result<usize> {
         }
     }
     out.extend(xxh3_64(&out).to_le_bytes());
-    let (partial, mut file) = Partial::create(&index.join("lifespans"))?;
     file.write_all(&out)?;
     partial.publish(file)?;
     Ok(total)

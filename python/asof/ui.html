@@ -28,9 +28,11 @@ article{white-space:pre-wrap;overflow-wrap:anywhere}
 const form = document.forms[0], $ = id => document.getElementById(id);
 for (const name of ['date', 'key']) form[name].value = localStorage[name] ?? '';
 
-async function post(path, body) {
+let turn = 0; // answers that arrive after a newer request are dropped
+
+async function post(path, date, body) {
   const headers = {'content-type': 'application/json', authorization: `Bearer ${form.key.value}`};
-  const snapshot_as_of = `${form.date.value}T00:00:00Z`;
+  const snapshot_as_of = `${date}T00:00:00Z`;
   const r = await fetch(path, {method: 'POST', headers, body: JSON.stringify({snapshot_as_of, ...body})});
   const answer = await r.json();
   if (!r.ok) throw Error(answer.detail);
@@ -39,33 +41,37 @@ async function post(path, body) {
 
 form.onsubmit = async e => {
   e.preventDefault();
+  const mine = ++turn, date = form.date.value;
   for (const name of ['date', 'key']) localStorage[name] = form[name].value;
   $('results').replaceChildren();
   $('page').textContent = '';
   $('status').textContent = 'Searching…';
   try {
-    const {results, took_ms} = await post('/v1/search', {query: form.query.value, max_results: 20});
-    $('status').textContent = `${results.length} pages saved before ${form.date.value}, in ${took_ms} ms`;
+    const {results, took_ms} = await post('/v1/search', date, {query: form.query.value, max_results: 20});
+    if (mine !== turn) return;
+    $('status').textContent = `${results.length} pages saved before ${date}, in ${took_ms} ms`;
     for (const r of results) {
       const li = document.createElement('li'), open = document.createElement('button'), info = document.createElement('small');
       open.textContent = r.title;
-      open.onclick = () => read(r.url);
+      open.onclick = () => read(r.url, date);
       info.textContent = `${new URL(r.url).hostname}, saved ${r.capture_time.slice(0, 10)}`;
       li.append(open, info, r.snippet.slice(0, 240));
       $('results').append(li);
     }
   } catch (error) {
-    $('status').textContent = error.message;
+    if (mine === turn) $('status').textContent = error.message;
   }
 };
 
-async function read(url) {
+async function read(url, date) {
+  const mine = ++turn;
   $('page').textContent = 'Loading…';
+  const show = text => { if (mine === turn) $('page').textContent = text };
   try {
-    const page = (await post('/v1/fetch', {urls: [url]})).results[0];
-    $('page').textContent = page.content ?? page.error;
+    const page = (await post('/v1/fetch', date, {urls: [url]})).results[0];
+    show(page.content ?? page.error);
   } catch (error) {
-    $('page').textContent = error.message;
+    show(error.message);
   }
 }
 </script>

@@ -179,6 +179,9 @@ def main() -> None:
     a = p.parse_args()
     questions = [json.loads(line) for f in a.questions for line in f.read_text().splitlines()]
     results = [json.loads(line) for line in a.results.read_text().splitlines()]
+    models = {f"{r['model']}, {r['effort']} effort" for r in results}
+    if len(models) > 1:
+        raise SystemExit(f"{a.results} mixes {' and '.join(sorted(models))}; give each its own file")
     rows, missing = collect(questions, results)
 
     first = [r for r in rows if r["date"] == 0]

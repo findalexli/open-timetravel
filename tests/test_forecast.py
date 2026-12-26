@@ -23,9 +23,7 @@ def said(tool, given, text):
     ]
 
 
-PAGE = (
-    "Fed weighs rate cut\nhttps://a.com/fed\nsaved 2026-11-16T09:30, published 2026-11-16\nThe Fed may cut."
-)
+PAGE = "Fed weighs rate cut\nhttps://a.com/fed\nsaved 2026-11-16T09:30:00Z, published 2026-11-16\nThe Fed may cut."
 
 
 def test_what_the_model_saw_is_recorded():
@@ -34,20 +32,35 @@ def test_what_the_model_saw_is_recorded():
         + said("mcp__asof__read", {"url": "https://a.com/fed"}, PAGE),
         "2026-11-17T00:00:00+00:00",
     )
-    page = {"title": "Fed weighs rate cut", "url": "https://a.com/fed", "saved": "2026-11-16T09:30"}
+    page = {"title": "Fed weighs rate cut", "url": "https://a.com/fed", "saved": "2026-11-16T09:30:00Z"}
     assert seen == {"searches": [{"query": "fed", "pages": [page]}], "opened": ["https://a.com/fed"]}
 
 
 def test_a_page_from_after_the_date_stops_the_run():
-    with pytest.raises(AssertionError, match="was shown as of"):
+    with pytest.raises(forecast.Unfair, match="was shown as of"):
         forecast.read_and_searched(
             said("mcp__asof__search", {"query": "fed"}, PAGE), "2026-11-16T00:00:00+00:00"
         )
 
 
+def test_a_page_from_the_same_minute_stops_the_run_too():
+    late = PAGE.replace("2026-11-16T09:30:00Z", "2026-11-16T00:00:59Z")
+    with pytest.raises(forecast.Unfair, match="was shown as of"):
+        forecast.read_and_searched(said("mcp__asof__read", {"url": "u"}, late), "2026-11-16T00:00:00+00:00")
+
+
+def test_two_models_are_not_averaged(tmp_path, monkeypatch):
+    rows = [{"model": m, "effort": "medium"} for m in ("claude-opus-5-6", "claude-sonnet-5-6")]
+    (tmp_path / "r.jsonl").write_text("\n".join(map(json.dumps, rows)))
+    (tmp_path / "q.jsonl").write_text("")
+    monkeypatch.setattr("sys.argv", ["score.py", f"{tmp_path}/q.jsonl", "--results", f"{tmp_path}/r.jsonl"])
+    with pytest.raises(SystemExit, match="mixes"):
+        score.main()
+
+
 def test_a_page_with_betting_odds_stops_the_run():
     odds = PAGE + " Polymarket puts it at 84%."
-    with pytest.raises(AssertionError, match="betting odds"):
+    with pytest.raises(forecast.Unfair, match="betting odds"):
         forecast.read_and_searched(said("mcp__asof__read", {"url": "u"}, odds), "2026-11-17T00:00:00+00:00")
 
 

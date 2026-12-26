@@ -1,13 +1,19 @@
 """Fetch against fake archives: nothing saved after the cutoff may come back, by any route."""
 
+import io
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from asof.archives import ArchiveError, Body, Capture, urlkey, usable
+from asof.archives.commoncrawl import CommonCrawl
+from asof.archives.pywb import Wayback
 from asof.cache import Cache
 from asof.fetch import Fetcher
 from asof.net import BlockedURL, check_public
 from asof.times import CutoffError, parse_cutoff
+from warcio.statusandheaders import StatusAndHeaders
+from warcio.warcwriter import WARCWriter
 
 T = datetime(2026, 10, 1, 12, tzinfo=UTC)
 
@@ -21,9 +27,9 @@ def html(text):
 
 
 class FakeArchive:
-    def __init__(self, name, copies, broken=False):
+    def __init__(self, name, copies, broken=False, unreadable=False):
         """copies: {url: [(time, body or redirect target)]}"""
-        self.name, self.broken = name, broken
+        self.name, self.broken, self.unreadable = name, broken, unreadable
         self.copies = {urlkey(u): (u, c) for u, c in copies.items()}
 
     async def latest(self, url, cutoff, ok_only=False):
@@ -44,6 +50,8 @@ class FakeArchive:
         return max(found, key=lambda c: c.time, default=None)
 
     async def read(self, capture):
+        if self.unreadable:
+            raise ArchiveError(f"{self.name} cannot replay it")
         _, copies = self.copies[urlkey(capture.url)]
         return Body(html(dict(copies)[capture.time]).encode())
 
@@ -89,6 +97,61 @@ async def test_an_archive_that_is_down_is_an_error_not_an_absence(fetch):
     down, empty = FakeArchive("wayback", {}, broken=True), FakeArchive("commoncrawl", {})
     assert (await fetch("https://x.com", down, empty)).status == "error"
     assert (await fetch("https://x.com", empty)).status == "no_content"
+    unreadable = FakeArchive("wayback", {"https://x.com": [(ago(days=2), "a copy")]}, unreadable=True)
+    assert (await fetch("https://x.com", unreadable, empty)).status == "error"
+
+
+class FakeHttp:
+    def __init__(self, content=b"", **headers):
+        self.reply = SimpleNamespace(content=content, headers=headers, is_redirect="location" in headers)
+
+    async def get(self, url, **_):
+        return self.reply
+
+
+async def test_common_crawl_must_return_the_copy_that_was_asked_for():
+    def archive(url, saved):
+        f = io.BytesIO()
+        w = WARCWriter(f, gzip=True)
+        http = StatusAndHeaders("200 OK", [("Content-Type", "text/html")], protocol="HTTP/1.1")
+        headers = {"WARC-Date": saved}
+        body = io.BytesIO(b"the page")
+        w.write_record(
+            w.create_warc_record(url, "response", body, http_headers=http, warc_headers_dict=headers)
+        )
+        return CommonCrawl(FakeHttp(f.getvalue()))
+
+    capture = Capture(
+        "commoncrawl", "https://x.com/a", datetime(2024, 1, 1, 9, tzinfo=UTC), 200, at=("f", 0, 1)
+    )
+    assert (await archive("https://x.com/a", "2024-01-01T09:00:00Z").read(capture)).data == b"the page"
+    for url, saved in (
+        ("https://x.com/a", "2024-01-03T09:00:00Z"),
+        ("https://x.com/b", "2024-01-01T09:00:00Z"),
+    ):
+        with pytest.raises(ArchiveError):
+            await archive(url, saved).read(capture)
+
+
+async def test_a_redirect_from_a_later_copy_is_refused():
+    capture = Capture(
+        "wayback", "https://x.com", datetime(2024, 1, 1, tzinfo=UTC), 301, at=("20240101000000",)
+    )
+
+    async def target(**headers):
+        return (await Wayback(FakeHttp(**headers))._with_target(capture)).redirect
+
+    then, later = "Mon, 01 Jan 2024 00:00:00 GMT", "Wed, 03 Jan 2024 00:00:00 GMT"
+    assert await target(**{"location": "https://x.com/old", "memento-datetime": then}) == "https://x.com/old"
+    replayed = "https://web.archive.org/web/20240101000000id_/https://x.com/old"
+    assert await target(location=replayed) == "https://x.com/old"
+    for headers in (
+        {"location": "https://x.com/winner", "memento-datetime": later},
+        {"location": "https://x.com/winner"},
+        {"location": replayed.replace("20240101", "20240103")},
+    ):
+        with pytest.raises(ArchiveError):
+            await target(**headers)
 
 
 @pytest.mark.parametrize(
