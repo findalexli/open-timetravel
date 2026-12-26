@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -179,21 +180,18 @@ def test_the_published_numbers_are_the_measured_ones():
     def find(name, start):
         return next(v for k, v in scores[name].items() if k.startswith(start))
 
-    def written(*summaries):
-        return [f"{abs(x):.3f}" for s in summaries for x in (s["brier"], *s["interval"])]
-
     main, week = find("test", "main"), find("test", "market price averaged over a week")
-    news = written(main["search minus memory"])
-    each = written(main["memory"], main["search"], main["market"])
-    rest = written(main["search minus market"])
-    rest += [written(find("dates", f"date {i},")["search minus memory"])[0] for i in (1, 2, 3)]
-    rest += [written(s)[0] for s in (week["search minus market"], main["memory"], main["search"])]
-    rest += [written(find("remembered", "first date")[who])[0] for who in ("memory", "market")]
-    pages = {
-        "docs/index.html": news + rest,
-        "README.md": news + each,
-        "forecast/README.md": news + each + rest,
+    news, market = main["search minus memory"], main["search minus market"]
+    summary = [news["brier"], *news["interval"]]
+    each = [x for who in ("memory", "search", "market") for x in (main[who]["brier"], *main[who]["interval"])]
+    rest = [market["brier"], *market["interval"], week["search minus market"]["brier"]]
+    rest += [find("dates", f"date {i},")["search minus memory"]["brier"] for i in (1, 2, 3)]
+    rest += [find("remembered", "first date")[who]["brier"] for who in ("memory", "market")]
+    pages = {  # the web page counts in points lost, 100 times the Brier score
+        "docs/index.html": [f"{100 * abs(x):.1f}" for x in summary + rest],
+        "README.md": [f"{abs(x):.3f}" for x in summary + each],
+        "forecast/README.md": [f"{abs(x):.3f}" for x in summary + each + rest],
     }
     for page, numbers in pages.items():
         text = (Path(__file__).parent.parent / page).read_text()
-        assert not [n for n in numbers if n not in text], page
+        assert not [n for n in numbers if not re.search(rf"(?<![\d.]){re.escape(n)}(?!\d)", text)], page

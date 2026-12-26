@@ -17,511 +17,135 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400..800&display=swap" rel="stylesheet">
-<style>
-:root{--ink:#111;--soft:#666;--line:#ddd;--link:#1434cb;--cut:#d9230f}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html{overflow-x:clip}
-body{margin:0 auto;max-width:1120px;padding:0 24px 96px;background:#fff;color:var(--ink);font:17px/1.55 "Libre Franklin",Arial,sans-serif;-webkit-text-size-adjust:100%}
-a{color:var(--link)}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-h1,h2{line-height:1.12;letter-spacing:-.022em;text-wrap:balance}
-h1{max-width:15em;margin:52px 0 14px;font-size:clamp(33px,5vw,58px);font-weight:700}
-h2{margin:88px 0 12px;font-size:28px;font-weight:700}
-h3{margin:52px 0 8px;font-size:20px;line-height:1.25}
-p,ul{max-width:41em;margin:0 0 1em}
-header{display:flex;gap:28px;padding-top:20px;font-weight:600}
-header span{margin-right:auto}
-.note{color:var(--soft);font-size:15px}
-.wide{overflow-x:auto}
+<link rel="stylesheet" href="style.css">
 
-/* The list. The cutoff is a row in it; rows after the cutoff are covered. */
-#topics{display:flex;flex-wrap:wrap;gap:2px 20px;margin:26px 0 12px;max-width:none}
-#topics button{min-height:40px;padding:0;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px}
-#topics [aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:none}
-#list{margin:0;padding:0;list-style:none;overflow-anchor:none}
-.page{display:grid;grid-template-columns:7.6em minmax(0,1fr) auto;gap:0 20px;padding:5px 0;line-height:1.5}
-.page time,.page .host{color:var(--soft);font-size:15px;line-height:25.5px;font-variant-numeric:tabular-nums}
-.page a{font-size:18px;color:var(--soft);text-decoration-thickness:1px;text-underline-offset:3px}
-.page.found a{color:var(--link)}
-.page span{background:linear-gradient(var(--ink),var(--ink)) no-repeat 0 0/0 100%;transition:background-size .22s}
-.page.later span{background-size:100% 100%;color:transparent;user-select:none}
-.page.later a{color:transparent;pointer-events:none;text-decoration:none}
-#cutoff{position:sticky;top:0;bottom:0;z-index:1;display:flex;align-items:center;gap:4px 10px;margin:8px calc(50% - 50vw);padding:0 calc(50vw - 50%);min-height:52px;background:var(--cut);color:#fff;font-weight:600;cursor:grab;touch-action:none;user-select:none}
-#cutoff:not(.held){transition:transform .18s}
-#cutoff.held{cursor:grabbing}
-#cutoff input{height:36px;padding:0 4px;border:0;border-bottom:2px solid #ffffff90;background:none;color:#fff;color-scheme:dark;font-weight:700;font-size:18px}
-#cutoff button{height:44px;padding:0 12px;border:0;background:none;color:#fff;font-weight:600}
-#cutoff button:hover{background:#0002}
-#cutoff button:disabled{opacity:.45;cursor:default}
-#count{margin-left:auto;font-weight:500;font-size:15px}
-#before{margin:0 0 6px}
-#before:empty{display:none}
-#rest{padding:10px 0 0;color:var(--soft)}
-#key{margin-top:18px;max-width:52em}
-#key b{font-weight:600}
-
-/* One forecasting question */
-#forecast,#others,#agent{scroll-margin-top:20px}
-#game{margin-top:30px;scroll-margin-top:16px}
-#game-question{margin:0 0 6px;max-width:24em;font-size:clamp(24px,3.2vw,34px)}
-#news{margin:18px 0 0;padding:0;max-width:none;list-style:none}
-#news li{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:0 20px;padding:5px 0;line-height:1.45}
-#news time,#news .host{color:var(--soft);font-size:15px;line-height:26px;font-variant-numeric:tabular-nums}
-#news a{font-size:18px;text-decoration-thickness:1px;text-underline-offset:3px}
-#news .cut{display:flex;align-items:center;gap:10px;min-height:52px;margin:8px calc(50% - 50vw);padding:0 calc(50vw - 50%);background:var(--cut);color:#fff;font-weight:600}
-#news .cut span{margin-left:auto;font-weight:500;font-size:15px}
-#news .later a span{background:linear-gradient(var(--ink),var(--ink)) no-repeat 0 0/100% 100%;color:transparent;transition:background-size .5s}
-#news .later a{color:transparent;text-decoration:none;pointer-events:none;user-select:none}
-.open #news .later a{color:var(--link);text-decoration:underline;pointer-events:auto;user-select:auto}
-.open #news .later a span{background-size:0 100%;color:inherit}
-#ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 22px;margin:26px 0 0;max-width:800px}
-#ask label{grid-column:1/-1;font-weight:600}
-#ask output{width:2.6em;font-size:34px;font-weight:700;letter-spacing:-.02em;text-align:right;font-variant-numeric:tabular-nums}
-#ask input{width:100%;height:44px;margin:0;accent-color:var(--ink)}
-#ask button,#next{min-height:48px;padding:0 22px;border:0;background:var(--ink);color:#fff;font-weight:600}
-#skip{min-height:44px}
-#answer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 56px;margin-top:28px}
-#verdict{grid-column:1/-1;margin:0;font-size:26px;font-weight:700;letter-spacing:-.02em}
-#bars{display:grid;grid-template-columns:auto minmax(0,1fr) 3em 3.4em;gap:10px 14px;align-items:center;margin-top:-6px;font-variant-numeric:tabular-nums}
-#bars .bar{height:20px;background:#f0f0ee}
-#bars .bar i{display:block;height:100%}
-#bars b,#bars small{text-align:right}
-#bars small,figcaption{color:var(--soft);font-size:14px;line-height:1.3}
-figure{margin:0}
-#why{margin:16px 0 0}
-#curve{display:block;width:100%;height:220px}
-svg text{font:14px "Libre Franklin",Arial,sans-serif;fill:var(--soft)}
-#score{grid-column:1/-1;margin:0;padding-top:16px;border-top:3px solid var(--ink)}
-.plot{display:block;width:100%;margin:20px 0 8px}
-.plot text{paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round}
-.plot .name{fill:var(--ink);font-size:16px}
-.plot .group{fill:var(--ink);font-size:16px;font-weight:700}
-.plot .value{fill:var(--ink);font-weight:600;font-size:15px}
-#open{width:100%;font-size:16px}
-#open :is(th,td):nth-child(2),#open :is(th,td):nth-child(3){text-align:right;white-space:nowrap}
-details{max-width:44em}
-#open details{color:var(--soft);font-size:15px}
-summary{width:max-content;max-width:100%;padding:4px 0;cursor:pointer}
-.sealed{max-width:none;margin-top:40px}
-.sealed>summary{font-weight:600}
-
-/* Two runs of one question */
-#example{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px;margin:26px 0 20px}
-#example h3{margin:0;padding-bottom:8px;border-bottom:3px solid var(--ink);font-size:18px}
-#example ol{margin:0;padding:0;list-style:none}
-#example li{padding:9px 0;border-bottom:1px solid var(--line);line-height:1.4}
-#example small{display:block;color:var(--soft);font-size:14.5px}
-#example .after small{color:var(--cut);font-weight:600}
-
-table{border-collapse:collapse;margin:18px 0 14px;font-variant-numeric:tabular-nums}
-th,td{padding:9px 28px 9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.35}
-thead th{border-bottom:3px solid var(--ink)}
-tbody th{font-weight:400}
-#compare{width:100%;font-size:16px}
-#compare th[scope=row]{width:22%;font-weight:600}
-#compare .us>*{background:#fbe9e6}
-#compare .us th{padding-left:12px}
-td small{display:block;color:var(--soft);font-size:14px}
-
-#fetch{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;margin:20px 0 14px}
-#fetch label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
-#fetch input{height:46px;padding:0 10px;border:1.5px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);font-size:17px}
-#fetch button{height:46px;padding:0 20px;border:0;background:var(--ink);color:#fff;font-weight:600}
-#revision{max-width:46em;padding-left:18px;border-left:3px solid var(--ink)}
-.as-link{padding:0;border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px}
-
-#corpus{display:block;width:100%;height:220px;margin-top:22px}
-#month{min-height:1.6em;font-variant-numeric:tabular-nums}
-
-pre{max-width:46em;margin:18px 0;padding:18px 20px;overflow-x:auto;background:#f3f3f1;font:14.5px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-@media(max-width:640px){
-  body{padding-inline:16px;font-size:16.5px}
-  h1{margin-top:30px}
-  h2{margin-top:64px;font-size:25px}
-  #topics{gap:0 16px;margin-top:16px}
-  .page{grid-template-columns:minmax(0,1fr);padding:6px 0}
-  .page a{font-size:17px}
-  .page time{order:2;font-size:14px;line-height:1.4}
-  .page .host{display:none}
-  #cutoff{gap:0 6px}
-  #cutoff .utc,#count{display:none}
-  #cutoff button{padding:0 9px}
-  #earlier{margin-left:auto}
-  #example{grid-template-columns:minmax(0,1fr)}
-  th,td{padding-right:16px;font-size:15.5px}
-  header .extra{display:none}
-  #news li{grid-template-columns:minmax(0,1fr)}
-  #news a{font-size:17px}
-  #news time{order:2;font-size:14px;line-height:1.4}
-  #news .host{display:none}
-  #news .cut{flex-wrap:wrap;gap:0 10px;padding-block:10px}
-  #news .cut span{margin:0;width:100%;font-size:14px}
-  #ask{grid-template-columns:minmax(0,1fr) auto}
-  #ask button{grid-column:1/-1}
-  #answer{grid-template-columns:minmax(0,1fr)}
-  #bars{grid-template-columns:minmax(0,1fr) 3em 3.4em}
-  #bars>:nth-child(4n+2){display:none}
-  #open :is(th,td){padding-right:12px;font-size:15px}
-  #compare,#compare tbody,#compare tr,#compare th,#compare td{display:block;width:auto!important}
-  #compare thead{display:none}
-  #compare tr{padding:12px 0;border-bottom:1px solid var(--line)}
-  #compare tr.us{margin-inline:-16px;padding-inline:16px;background:#fbe9e6}
-  #compare th,#compare td{padding:2px 0;border:0}
-  #compare .us th{padding-left:0}
-  #compare td{position:relative;padding-left:8em}
-  #compare td::before{content:attr(data-l);position:absolute;left:0;color:var(--soft)}
-}
-@media(prefers-reduced-motion:reduce){.page span,#news a span,#cutoff{transition:none!important}}
-</style>
-
-<header><span>asof</span><a href="#forecast">Forecasting test</a><a href="#others" class="extra">How it compares</a><a href="https://github.com/findalexli/asof">GitHub</a></header>
+<header><b>asof</b><a href="#forecast">Forecasting test</a><a href="#others" class="extra">How it compares</a><a href="https://github.com/findalexli/asof">GitHub</a></header>
 
 <main>
 <h1>Time travel for web search</h1>
-<p>How good is an AI at predicting what comes next? Waiting to find out takes months. With asof you can test it on the past. Ask a question whose answer is known by now, as of a day when nobody knew it, and the AI gets only the news that had been saved by then.</p>
-<p>This is what such a search returns. Drag the red line to travel.</p>
+<p class="lead">How good is an AI at predicting what happens next? You could wait months to find out. Or you could ask it about the past, and let it read only the news that had been saved by that day. asof is an open-source search engine for doing that.</p>
 
 <div id="topics" role="group" aria-label="Query"></div>
-<p id="before" class="note"></p>
-<ol id="list">
-  <li id="cutoff">
+<ol id="list" class="pages">
+  <li id="cutoff" class="date">
     <label for="date">As of</label> <input type="date" id="date" required>
-    <span class="utc">00:00 UTC</span>
-    <span id="count" role="status"></span>
+    <small id="count" role="status"></small>
     <button id="earlier">Earlier</button><button id="later">Later</button>
   </li>
 </ol>
-<p id="rest"></p>
 <p id="key" class="note"></p>
 
 <h2 id="forecast">Can you out-forecast Opus 5.6?</h2>
-<p>We asked Claude Opus 5.6 about events after its training data ends, each time with the news as it stood on a day when the question was still open. Read some of what it read, give your odds, and see who came closer: you, Opus or the betting market.</p>
+<p>These questions are about events after Opus’s training data ends. All of them are settled now, so go back to a day when they weren’t. Read some of the news Opus read, and give your odds.</p>
 <section id="game" aria-live="polite">
   <h3 id="game-question">Loading the questions</h3>
   <p id="about" class="note"></p>
-  <ol id="news"></ol>
+  <ol id="news" class="pages"></ol>
   <form id="ask" hidden>
     <label for="odds">How likely is it that this happens?</label>
     <input type="range" id="odds" min="0" max="100" value="50">
     <output id="said" for="odds">50%</output>
-    <button>Lock it in</button>
+    <button class="button">Lock it in</button>
   </form>
   <div id="answer" hidden>
     <p id="verdict"></p>
-    <div><div id="bars"></div><p id="why"></p></div>
-    <figure><figcaption>The market price until it was settled, with your odds in yellow and Opus’s in blue</figcaption><svg id="curve" role="img" aria-label="Market price over time"></svg></figure>
+    <div class="split">
+      <div><div id="odds-said"></div><p id="why"></p></div>
+      <figure><figcaption>The market’s price until the end, with the odds you and Opus gave</figcaption><svg id="curve" role="img" aria-label="Market price over time"></svg></figure>
+    </div>
     <p id="score"></p>
-    <div><button id="next">Next question</button></div>
+    <button id="next" class="button">Next question</button>
   </div>
   <button id="skip" class="as-link" hidden>Skip this one</button>
 </section>
 
 <h2 id="results">Reading the news helps. The market is still better.</h2>
-<p>With search, Opus 5.6 scored 0.175 on 196 questions that have been settled. From memory alone it scored 0.227. The gain is 0.052, with a 95% interval of 0.019 to 0.091.</p>
-<p>The market did better by another 0.033 (0.005 to 0.065). Its price is the last one before the moment Opus was asked. Averaged over the week before, the market’s lead is 0.024, and that could be chance.</p>
-<div id="scores"></div>
-<p class="note">Brier score: the average squared distance between the odds and what happened, so lower is better. The bars are 95% intervals that treat questions about the same story as one, because they tend to go right or wrong together.</p>
-<h3>The closer the day, the more the news helps</h3>
-<p>We asked 147 questions three times. The news improved Opus’s score by 0.021 two weeks before the end, 0.048 one week before and 0.066 three days before.</p>
-<div id="dates"></div>
-<p class="note">This was not what the test was built to answer, so take it as a lead.</p>
-<h3>Older questions test memory, not foresight</h3>
-<p>On questions from May 2026, Opus scored 0.091 without reading anything, far better than the market’s 0.174. Its training data already holds the answers. That is why every forecast above is dated November 1, 2026 or later, and why the news in the index has to be recent.</p>
-<p>A script picked the questions by a <a href="https://github.com/findalexli/asof/tree/main/forecast">fixed rule</a>, and the list went online before Opus answered. The scores cover 171 questions from Polymarket and 25 from <a href="https://www.forecastbench.org">ForecastBench</a>. The game uses Polymarket ones only.</p>
+<p>We scored Opus on 196 settled questions the way the game scores you: the further the odds were from what happened, the more points it lost. Fewer is better.</p>
+<div id="scores" class="bars marked"></div>
+<p class="note">Points lost per question, which is 100 times the Brier score. The thin lines are 95% intervals: how far chance could move each average.</p>
+<p>The news saved Opus 5.2 points a question (95% interval 1.9 to 9.1). The market did 3.3 better still (0.5 to 6.5). Judged by its average price over the week before, its lead is 2.4, and that could be chance.</p>
+
+<div class="split more">
+  <div>
+    <h3>The closer the day, the more the news helps</h3>
+    <p>We asked 147 questions three times. The news saved 2.1 points two weeks before the end, 4.8 a week before and 6.6 three days before.</p>
+    <p class="note">The test wasn’t built to answer this, so take it as a lead.</p>
+  </div>
+  <svg id="dates" role="img" aria-label="Points lost 14, 7 and 3 days before the end"></svg>
+</div>
+<div class="split more">
+  <div>
+    <h3>Older questions test memory, not foresight</h3>
+    <p>On questions from May 2026, Opus lost only 9.1 points without reading anything. The market lost 17.4. Opus’s training data already holds those answers, so every question above was asked on November 1, 2026 or later.</p>
+    <p class="note">A <a href="https://github.com/findalexli/asof/tree/main/forecast">fixed rule</a> picked the questions, and the list was public before Opus answered: 171 from Polymarket, which the game uses, and 25 from <a href="https://www.forecastbench.org">ForecastBench</a>.</p>
+  </div>
+  <div id="older" class="bars"></div>
+</div>
 <details class="sealed"><summary>25 more forecasts that nobody can check yet</summary>
-<p class="note">These questions were still open on December 25. Opus read the news up to that day and gave its odds before anyone could know the answers.</p>
-<div class="wide"><table id="open"><thead><tr><th scope="col">Question</th><th scope="col">Opus 5.6</th><th scope="col">Market</th><th scope="col">Settled by</th></tr></thead><tbody></tbody></table></div>
+<p>These were still open on December 25. Opus read the news up to that day and gave its odds.</p>
+<table id="open"><thead><tr><th scope="col">Question</th><th scope="col">Opus 5.6</th><th scope="col">Market</th><th scope="col">Answer</th></tr></thead><tbody></tbody></table>
 </details>
 
+<h2 id="leaks">Without a date, search gives the answer away</h2>
+<p>We searched for “<span id="question"></span>” twice: once the usual way, and once as of a week before he did.</p>
+<div id="example" class="split"></div>
+<p>Then we did it at scale, with prediction markets that have since been settled. A language model read every page that came back and flagged those that said something nobody could have known yet.</p>
+<div id="rates" class="bars"></div>
+<p class="note" id="rates-note"></p>
+<p>News gets edited after it’s published, so a search sees each page as it stood on the date. Later pages don’t affect the ranking either.</p>
+
+<h2 id="others">How it compares</h2>
+<p>Five companies sell time-travel search as a hosted API. This is the only open-source one we found.</p>
+<table id="compare">
+<thead><tr><th scope="col"></th><th scope="col">How far back, on a scale from August 2016 to today</th><th scope="col">What it searches</th><th scope="col">1,000 searches</th></tr></thead>
+<tbody>
+<tr class="us"><th scope="row">asof</th><td data-from="2016-08">10 years</td><td>211 million news pages</td><td data-l="1,000 searches:">Free, on your own PC</td></tr>
+<tr><th scope="row"><a href="https://docs.perplexity.ai/docs/search/time-machine">Perplexity Time Machine</a></th><td data-from="2025-12">365 days</td><td>Its web index</td><td data-l="1,000 searches:">$5</td></tr>
+<tr><th scope="row"><a href="https://exa.ai/docs/search/snapshot">Exa Snapshot</a></th><td data-from="2026-07">5 months; more on enterprise plans</td><td>400 billion stored page versions</td><td data-l="1,000 searches:">Not published</td></tr>
+<tr><th scope="row"><a href="https://docs.parallel.ai/search/lookback">Parallel Lookback</a></th><td>Not stated</td><td>200 billion web pages</td><td data-l="1,000 searches:">$1, access through sales</td></tr>
+<tr><th scope="row"><a href="https://www.gr.inc/backsearch">General Reasoning BackSearch</a></th><td data-from="2025-06">Web from June 2025, news from December 2025; also news from the 1990s and 2006 to 2010</td><td>200 million web pages, news, SEC filings, arXiv, Wikipedia</td><td data-l="1,000 searches:">$10</td></tr>
+<tr><th scope="row"><a href="https://docs.epochal.com/docs/time-portal/how-the-instant-works">Epochal Time Portal</a></th><td>Accepts dates from 1970; coverage not stated</td><td>Web, news, filings, law, papers</td><td data-l="1,000 searches:">$10</td></tr>
+</tbody>
+</table>
+<p>The hosted ones cover far more of the web and need no setup. Use this one if you need years of unbroken news, want to run millions of searches, or want to see exactly how it works.</p>
+<p class="note">From each company’s documentation, read on December 21, 2026. Three publish leak checks of their own: Perplexity found leaks in <a href="https://www.perplexity.ai/hub/blog/freeze-the-web-with-perplexity-time-machine">0.21 to 0.44% of pages</a>, Parallel <a href="https://parallel.ai/blog/parallel-for-model-labs">confirmed none</a> in 224,550 results, and General Reasoning found no page dated after the cutoff in 600 searches. Each used its own questions and judge, so they can’t be ranked. This project is not affiliated with any of them.</p>
+
 <h2 id="agent">Test your own agent</h2>
-<p>Index the news and start the server. This takes 20,000 pages from January 2024; the <a href="https://github.com/findalexli/asof#build-the-full-corpus">README</a> covers all ten years. You need <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://rustup.rs">Rust</a>.</p>
+<p>Index 20,000 news pages from January 2024 and start the server. You need <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://rustup.rs">Rust</a>. The <a href="https://github.com/findalexli/asof#build-the-full-corpus">README</a> covers all ten years.</p>
 <pre>git clone https://github.com/findalexli/asof
 cd asof
 uv sync --extra ingest
 uv run asof ingest 2024-01 --limit 20000
 ASOF_ALLOW_ANONYMOUS=true uv run asof serve</pre>
-<p>Connect the agent to a date. The date is part of the address, so its tools have none to fill in, and it can’t look past the cutoff even if it tries.</p>
+<p>Then connect the agent. The date is part of the address, so the agent can’t change it or search past it.</p>
 <pre>claude mcp add --transport http news \
-  http://localhost:8080/mcp/2024-01-10T00:00:00Z</pre>
-<p>Any agent that speaks MCP can use it, and there is a plain <a href="https://github.com/findalexli/asof#api">HTTP API</a>. To repeat the test above with another Claude model, three <a href="https://github.com/findalexli/asof/tree/main/forecast#run-it">short scripts</a> pick the questions, ask them and score the answers.</p>
+  http://localhost:8080/mcp/<mark>2024-01-10</mark>T00:00:00Z</pre>
+<p>There is also an <a href="https://github.com/findalexli/asof#api">HTTP API</a>, and <a href="https://github.com/findalexli/asof/tree/main/forecast#run-it">three scripts</a> that repeat the forecasting test with another Claude model.</p>
 
-<h2>Search without a date gives the answer away</h2>
-<p>“<span id="question"></span>” He did, on July 21. We searched for that question twice on <span id="asked"></span>: once without a date, and once as of a week before he did.</p>
-<div id="example"></div>
-<p id="tally"></p>
-<p>To measure this at scale, we ran 100 resolved prediction markets and 100 news headlines, each with a cutoff before the event. A language model then read every page that came back and flagged any that said something nobody could have known yet. Searching with no cutoff checks that it does find leaks.</p>
-<div class="wide"><table id="rates"></table></div>
-<p class="note">The page flagged among the headlines is a typo: an article from January 2019 that says “late 2019”. The last two rows come from an earlier version that also asked a live search engine, and count only the pages from this index. All three were measured before search began to show each story once.</p>
-<p>News pages are edited after they’re published. When a page was saved more than once, each copy counts from the moment it was saved until the next one, and a search sees whichever copy was current on its date. Later pages can’t influence earlier results either: how rare a word is, which decides how much it counts, is worked out only from pages saved by the date.</p>
-
-<h2 id="others">How it compares</h2>
-<p>Five companies sell time-travel search as a hosted API. This is the only open-source one we found: you run it yourself, and you can check how it handles the cutoff.</p>
-<table id="compare">
-<thead><tr><th scope="col"></th><th scope="col">How far back</th><th scope="col">What it searches</th><th scope="col">1,000 searches</th><th scope="col">Its own leak check</th></tr></thead>
-<tbody>
-<tr class="us"><th scope="row">asof</th><td data-l="How far back">August 2016</td><td data-l="Searches">211 million news pages. Fetch reads any page the public archives hold</td><td data-l="1,000 searches">Free, on your own PC</td><td data-l="Leak check">0 to 0.15% of pages, 200 queries</td></tr>
-<tr><th scope="row"><a href="https://docs.perplexity.ai/docs/search/time-machine">Perplexity Time Machine</a></th><td data-l="How far back">365 days</td><td data-l="Searches">Its web index</td><td data-l="1,000 searches">$5</td><td data-l="Leak check"><a href="https://www.perplexity.ai/hub/blog/freeze-the-web-with-perplexity-time-machine">0.21 to 0.44% of pages</a>, 3,000 queries</td></tr>
-<tr><th scope="row"><a href="https://exa.ai/docs/search/snapshot">Exa Snapshot</a></th><td data-l="How far back">5 months; more on enterprise plans</td><td data-l="Searches">400 billion stored page versions</td><td data-l="1,000 searches">Not published; 100 trial requests</td><td data-l="Leak check">None published</td></tr>
-<tr><th scope="row"><a href="https://docs.parallel.ai/search/lookback">Parallel Lookback</a></th><td data-l="How far back">Not stated</td><td data-l="Searches">200 billion web pages</td><td data-l="1,000 searches">$1, access through sales</td><td data-l="Leak check"><a href="https://parallel.ai/blog/parallel-for-model-labs">None confirmed</a> in 224,550 results</td></tr>
-<tr><th scope="row"><a href="https://www.gr.inc/backsearch">General Reasoning BackSearch</a></th><td data-l="How far back">News from December 2025, plus 1990s and 2006 to 2010. Web from June 2025</td><td data-l="Searches">News, 200 million web pages, SEC filings, arXiv, Wikipedia</td><td data-l="1,000 searches">$10</td><td data-l="Leak check">None dated after the cutoff in 600 searches</td></tr>
-<tr><th scope="row"><a href="https://docs.epochal.com/docs/time-portal/how-the-instant-works">Epochal Time Portal</a></th><td data-l="How far back">Accepts dates from 1970; coverage not stated</td><td data-l="Searches">Web, news, filings, law, papers</td><td data-l="1,000 searches">$10</td><td data-l="Leak check">None published</td></tr>
-</tbody>
-</table>
-<p>The hosted services cover far more of the web than this does, and they need no setup. Perplexity also knows the publication date of about 99% of the pages it returns, against about 88% here. Use this one if you need years of unbroken news history, want to run millions of searches, or want to see exactly how it works.</p>
-<p class="note">From each company’s own documentation, read on December 21, 2026. Every leak check used different queries and a different judge, so the last column can’t rank them. This project is not affiliated with any of them.</p>
-
-<h2>Read one page as of a date</h2>
-<p>The fetch API returns a page as it was saved by a given moment. News comes from the index, and anything else from Common Crawl, the Wayback Machine, Arquivo.pt or Wikipedia’s own history. Here is the Wikipedia part, running in your browser. Try <span id="examples"></span>.</p>
-<form id="fetch">
-  <label>Article <input id="article" value="ChatGPT" required size="28"></label>
-  <label>As of (UTC) <input id="instant" type="datetime-local" value="2022-12-08T00:00" required></label>
+<h2>Read any page as it was</h2>
+<p>Fetch returns a page as it stood on a date. News comes from the index, and everything else from public web archives or Wikipedia’s history. Try <span id="examples"></span>.</p>
+<form id="fetch" class="date">
+  <label>Wikipedia on <input id="article" value="ChatGPT" required size="22"></label>
+  <label>as of <input id="instant" type="datetime-local" value="2022-12-08T00:00" required></label>
   <button>Read</button>
 </form>
 <div id="revision" role="status"></div>
 
-<h2>What it searches</h2>
-<p><span id="total"></span> news pages saved by Common Crawl between August 2016 and December 2026, on one desktop PC.</p>
+<h2>211 million pages on one PC</h2>
+<p id="size"></p>
 <svg id="corpus" role="img" aria-label="Pages saved per month"></svg>
 <p id="month" class="note"></p>
-
-<p id="size"></p>
-<p>How the files are laid out, and why they are this small, is in the <a href="https://github.com/findalexli/asof#how-it-is-stored">README</a>.</p>
-
-<h2>What it can’t do</h2>
-<ul>
-  <li>Some large publishers block Common Crawl, so their pages are mostly missing.</li>
-  <li>About 12% of the news pages it returns have no publication date, only the date they were saved.</li>
-  <li>It trusts the archives’ timestamps. A page stamped too early would get through unless its own text mentions a later date.</li>
-</ul>
-<p class="note">Polymarket supplied the questions, prices and outcomes. This project is not affiliated with Polymarket or Anthropic, and nothing here is betting advice.</p>
 </main>
 
-<script type="module">
-import {forecast} from './forecast.js';
-const $ = id => document.getElementById(id);
-const DAY = 864e5;
-const fmt = o => new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', ...o});
-const short = fmt({month: 'short', day: 'numeric', year: 'numeric'}), long = fmt({month: 'long', year: 'numeric'});
-const day = t => short.format(new Date(t));
-const iso = t => new Date(t).toISOString().slice(0, 10);
-const host = url => new URL(url).hostname.replace(/^www\./, '');
-const el = (tag, props = {}, ...children) => {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-};
-const forecasts = fetch('forecast.json').then(r => r.json());
-const data = await (await fetch('data.json')).json();
+<footer>
+<h2>What it can’t see</h2>
+<ul>
+  <li>Large publishers that block Common Crawl. Their pages are mostly missing.</li>
+  <li>When about 12% of its pages were published. It knows only when they were saved.</li>
+  <li>A wrong timestamp in an archive. A page stamped too early would get through, unless its own text mentions a later date.</li>
+</ul>
+<p class="note">Polymarket supplied the questions, prices and outcomes. This project is not affiliated with Polymarket or Anthropic, and nothing here is betting advice.</p>
+</footer>
 
-searchList(data.topics);
-exampleQuestion(data.example);
-leakRates(data.leaks);
-wikipedia();
-corpus(data.months);
-size(data);
-try {
-  forecast(await forecasts);
-} catch (e) {
-  $('game-question').textContent = 'The questions did not load. Please reload the page.';
-  throw e;
-}
-// The lists have grown since the browser jumped to the place in the address.
-if (location.hash) (document.querySelector(location.hash) ?? $('game')).scrollIntoView();
-
-function searchList(topics) {
-  const list = $('list'), line = $('cutoff'), date = $('date');
-  const ABOVE = 10, BELOW = 14; // rows to draw on either side of the cutoff
-  let topic, rows, times, cuts, now;
-
-  function open(t) {
-    topic = t;
-    for (const b of $('topics').children) b.setAttribute('aria-pressed', b.textContent === t.label);
-    times = t.pages.map(p => p.saved * 1000);
-    cuts = t.runs.map(([cutoff]) => cutoff * 1000);
-    for (const li of [...list.children]) if (li !== line) li.remove();
-    rows = t.pages.map((p, n) => {
-      const title = el('span', {textContent: p.title.replaceAll('*', '')}), site = el('span', {textContent: host(p.url)});
-      return Object.assign(el('li', {className: 'page'},
-        el('time', {dateTime: iso(times[n]), textContent: day(times[n])}),
-        el('div', {}, el('a', {href: p.url}, title)), el('div', {className: 'host'}, site)), {page: n});
-    });
-    date.min = iso(cuts[0]);
-    date.max = iso(cuts.at(-1));
-    show(cuts.indexOf(Date.parse(t.start)));
-    $('key').innerHTML = '';
-    $('key').append(el('b', {textContent: 'Blue'}), ` pages are what a search for “${t.query}” returned on that date. `,
-      el('b', {textContent: 'Grey'}), ' ones had been saved but ranked below the top eight. ',
-      el('b', {textContent: 'Black'}), ` ones had not been saved yet. We ran the search ${cuts.length} times, as of ${cuts[1] - cuts[0] > DAY ? 'every week' : 'every day'} from ${day(cuts[0])} to ${day(cuts.at(-1))}.`);
-  }
-
-  function show(i, typed) {
-    now = i;
-    const at = times.filter(t => t <= cuts[i]).length, found = new Set(topic.runs[i][1]);
-    rows.forEach((li, n) => {
-      const later = n >= at;
-      li.classList.toggle('later', later);
-      li.classList.toggle('found', found.has(li.page));
-      li.lastChild.previousSibling.ariaHidden = later;
-      li.querySelector('a').tabIndex = later ? -1 : 0;
-    });
-    // Above the line: every result, then the latest other pages while there is room.
-    const saved = rows.slice(0, at);
-    let room = ABOVE - saved.filter(li => found.has(li.page)).length;
-    const above = saved.toReversed().filter(li => found.has(li.page) || room-- > 0).reverse();
-    const below = rows.slice(at, at + BELOW);
-    line.before(...above);
-    line.after(...below);
-    for (const li of rows) if (!above.includes(li) && !below.includes(li)) li.remove();
-    const older = at - above.length, more = rows.length - at - below.length;
-    $('before').textContent = older ? `${older} older pages not shown` : '';
-    $('rest').textContent = more ? `and ${more} more, saved by ${day(times.at(-1))}` : '';
-    if (!typed) date.value = iso(cuts[i]);
-    $('count').textContent = `${found.size} results`;
-    $('earlier').disabled = i === 0;
-    $('later').disabled = i === cuts.length - 1;
-  }
-
-  // Step to the next date that changes the list, and keep the line still while the list moves past it.
-  function step(by) {
-    const same = i => topic.runs[i][1].join() === topic.runs[now][1].join();
-    let i = now + by;
-    while (cuts[i + by] && same(i)) i += by;
-    if (!cuts[i]) return;
-    const before = line.getBoundingClientRect().top;
-    show(i);
-    scrollBy({top: line.getBoundingClientRect().top - before, behavior: 'instant'});
-  }
-  $('earlier').onclick = () => step(-1);
-  $('later').onclick = () => step(1);
-
-  date.oninput = () => {
-    if (!date.value) return;
-    const i = cuts.findLastIndex(c => c <= date.valueAsNumber);
-    show(Math.max(0, i), true);
-  };
-  date.onblur = () => { date.value = iso(cuts[now]) };
-
-  // Dragging moves the line with the pointer, and the date by how many rows it has crossed.
-  const place = i => times.filter(t => t <= cuts[i]).length;
-  let grab = null;
-  line.onpointerdown = e => {
-    if (e.target.closest('input,button')) return;
-    e.preventDefault();
-    grab = {y: e.clientY, top: line.getBoundingClientRect().top, row: place(now)};
-    line.classList.add('held');
-  };
-  addEventListener('pointermove', e => {
-    if (!grab) return;
-    const row = grab.row + (e.clientY - grab.y) / 26;
-    const off = i => Math.abs(place(i) - row);
-    const near = cuts.reduce((best, _, i) => off(i) < off(best) ? i : best, now);
-    if (near !== now) show(near);
-    line.style.transform = '';
-    line.style.transform = `translateY(${grab.top + e.clientY - grab.y - line.getBoundingClientRect().top}px)`;
-  });
-  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => {
-    grab = null;
-    line.classList.remove('held');
-    line.style.transform = '';
-  });
-
-  for (const t of topics) $('topics').append(el('button', {textContent: t.label, onclick: () => open(t)}));
-  open(topics[0]);
-}
-
-function exampleQuestion({query, decided, cutoff, asked, ordinary, asof}) {
-  $('question').textContent = query;
-  $('asked').textContent = fmt({month: 'long', day: 'numeric', year: 'numeric'}).format(new Date(asked));
-  const when = r => iso(r.date ?? r.capture_time);
-  const late = r => when(r) >= decided;
-  const note = r => when(r) > decided ? ', after he quit' : late(r) ? ', the day he quit' : '';
-  const column = (title, results) => el('div', {}, el('h3', {textContent: title}),
-    el('ol', {}, ...results.map(r => el('li', {className: late(r) ? 'after' : ''}, r.title,
-      el('small', {textContent: `${host(r.url)}, ${day(when(r))}${note(r)}`})))));
-  $('example').append(column('No date', ordinary), column(`As of ${day(cutoff)}`, asof));
-  const count = results => `${results.filter(late).length || 'None'} of the ${results.length}`;
-  $('tally').textContent = `${count(ordinary)} results without a date are from the day he quit or later. ${count(asof)} as-of results are.`;
-}
-
-function leakRates({markets, headlines, markets_no_cutoff}) {
-  const cell = ({percent, interval: [low, high], of}, unit) => el('td', {}, `${percent}%`,
-    el('small', {textContent: `of ${of.toLocaleString()} ${unit}; 95% interval ${low} to ${high}%`}));
-  const row = (name, pages, queries) => el('tr', {}, el('th', {scope: 'row', textContent: name}), pages, queries);
-  const ours = (name, r) => row(name, cell(r.pages_with_leak, 'pages'), cell(r.queries_with_leak, 'queries'));
-  $('rates').append(
-    el('thead', {}, el('tr', {}, ...['', 'Pages with a leak', 'Queries with a leak'].map(t => el('th', {scope: 'col', textContent: t})))),
-    el('tbody', {},
-      ours('Prediction markets', markets),
-      ours('News headlines', headlines),
-      ours('Prediction markets, no cutoff', markets_no_cutoff)));
-}
-
-function size({speed, disk}) {
-  const gb = b => Math.round(b / 1e9), per = b => Math.round(b / speed.pages), ms = run => Math.round(speed[run].median_ms);
-  $('size').textContent = `${(speed.pages / 1e6).toFixed(1)} million pages take ${gb(disk.index + disk.text)} GB: ${per(disk.text)} bytes a page for the text and ${per(disk.index)} for everything needed to search it. The engine finds and reads the ten best results among all of them in ${ms('second run')} ms, or ${ms('first run')} ms the first time a search is made.`;
-}
-
-function wikipedia() {
-  const say = (...x) => $('revision').replaceChildren(...x);
-  async function read() {
-    const title = $('article').value.trim(), at = $('instant').value;
-    say('Looking…');
-    const url = 'https://en.wikipedia.org/w/api.php?' + new URLSearchParams({action: 'query', format: 'json', formatversion: 2, origin: '*',
-      prop: 'revisions', titles: title, rvlimit: 1, rvstart: at.padEnd(19, ':00') + 'Z', rvprop: 'ids|timestamp'});
-    try {
-      const page = (await (await fetch(url)).json()).query.pages[0], rev = page.revisions?.[0];
-      if (!rev) return say(`Wikipedia had no article called “${title}” at that moment.`);
-      const parsed = await (await fetch('https://en.wikipedia.org/w/api.php?' + new URLSearchParams({action: 'parse', format: 'json', formatversion: 2, origin: '*', oldid: rev.revid, prop: 'text', section: 0}))).json();
-      const doc = new DOMParser().parseFromString(parsed.parse.text, 'text/html');
-      doc.querySelectorAll('table,style,sup,.hatnote,.shortdescription,.mw-empty-elt,.ambox').forEach(x => x.remove());
-      const lead = [...doc.querySelectorAll('p')].map(p => p.textContent.trim()).filter(t => t.length > 60).slice(0, 2);
-      say(...lead.map(t => el('p', {textContent: t})), el('p', {className: 'note'},
-        `Saved ${rev.timestamp.replace('T', ' ').replace('Z', ' UTC')}. `, el('a', {href: `https://en.wikipedia.org/w/index.php?oldid=${rev.revid}`, textContent: 'The whole revision'})));
-    } catch {
-      say('Wikipedia did not answer. Try again.');
-    }
-  }
-  $('fetch').onsubmit = e => { e.preventDefault(); read() };
-  const examples = [['ChatGPT a day before it launched', 'ChatGPT', '2022-11-29T00:00'], ['a week after', 'ChatGPT', '2022-12-08T00:00'],
-    ['Biden’s campaign the morning he quit', 'Joe Biden 2024 presidential campaign', '2024-07-21T12:00'], ['two days later', 'Joe Biden 2024 presidential campaign', '2024-07-23T12:00']];
-  examples.forEach(([label, title, at], i) => $('examples').append(...(i ? [i % 2 ? ' or ' : ', or '] : []),
-    el('button', {type: 'button', className: 'as-link', textContent: label, onclick: () => { $('article').value = title; $('instant').value = at; read() }})));
-}
-
-function corpus(months) {
-  const svg = $('corpus'), NS = 'http://www.w3.org/2000/svg';
-  const make = (tag, attrs, text) => {
-    const e = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-    if (text) e.textContent = text;
-    svg.append(e);
-    return e;
-  };
-  const totals = months.map(([, n]) => n), peak = Math.max(...totals), sum = totals.reduce((a, b) => a + b);
-  $('total').textContent = `${(sum / 1e6).toFixed(1)} million`;
-  const say = i => { $('month').textContent = `${long.format(Date.parse(months[i][0]))}: ${totals[i].toLocaleString()} pages` };
-  let bars = [];
-  const draw = () => {
-    svg.replaceChildren();
-    const w = svg.clientWidth, h = svg.clientHeight - 26, step = w / months.length;
-    bars = months.map(([m], i) => {
-      const bar = make('rect', {x: i * step, y: h - totals[i] / peak * h, width: Math.max(1, step - (w > 700 ? 2 : .7)), height: totals[i] / peak * h, fill: '#111'});
-      const year = m.slice(0, 4);
-      if (m.endsWith('-01') && (w > 700 || year % 2 === 0)) make('text', {x: i * step, y: h + 20}, year);
-      return bar;
-    });
-    say(totals.indexOf(peak));
-  };
-  svg.onpointermove = e => {
-    const i = Math.min(months.length - 1, Math.max(0, Math.floor((e.clientX - svg.getBoundingClientRect().left) / svg.clientWidth * months.length)));
-    bars.forEach((b, n) => b.setAttribute('fill', n === i ? '#d9230f' : '#111'));
-    say(i);
-  };
-  svg.onpointerleave = () => bars.forEach(b => b.setAttribute('fill', '#111'));
-  new ResizeObserver(draw).observe(svg);
-}
-</script>
+<script type="module" src="page.js"></script>
 </html>
