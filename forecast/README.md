@@ -41,6 +41,8 @@ These were not the main result, so take them as leads.
   worst misses were next steps in a busy story, such as another strike or another attack within two weeks.
 - **It did not know the outcomes.** Asked again as of December 25 without search, it scored 0.245. On questions from
   May 2026, inside its training data, it scored 0.091, against 0.174 for the market.
+- **25 forecasts nobody can check yet.** Their questions were still open on December 25, when Opus gave its odds and
+  reasons: [results/open.jsonl](results/open.jsonl).
 - **Asking again usually gives the same odds.** Over three runs of 39 questions the median standard deviation was 1.5
   points. The largest was 19.
 

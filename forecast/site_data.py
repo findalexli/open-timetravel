@@ -17,6 +17,9 @@ from asof.search import headline
 
 HERE = Path(__file__).parent
 TRANSCRIPTS = Path("data/forecasts")
+FIRST = {
+    "6328808": "Will Meta release its Muse Charm pendant by November 15, 2026?"
+}  # shown first, in plain words
 
 
 def lines(path: Path) -> list[dict]:
@@ -132,30 +135,19 @@ def main() -> None:
         start = first["at"]
         out.append(
             {k: q[k] for k in ("id", "question", "event", "outcome", "url")}
+            | ({"question": FIRST[q["id"]]} if q["id"] in FIRST else {})
             | {"ends": q["ends"][:10], "settled": q["settled"][:10], "asked": asked}
             | {"later": closest(q, later, common, 3)}
             | {"curve": [[t, round(p, 3)] for t, p in q["curve"] if day(t) >= earlier(start, 21)]}
         )
-    scores = {n: score(n) for n in ("test", "dates", "remembered")}
-    opened = {r["id"]: r for r in lines(HERE / "results/open.jsonl")}
-    for i, r in opened.items():
-        assert not copied(r["why"], list(TRANSCRIPTS.glob(f"{i}-{r['at'][:10]}-search*.jsonl"))), r["why"]
-    sealed = [
-        {k: q[k] for k in ("question", "url", "outcome")}
-        | {"ends": q["ends"][:10], "at": q["ask"][0]["at"][:10], "market": q["ask"][0]["market"]}
-        | {"news": opened[q["id"]]["probability"], "why": opened[q["id"]]["why"]}
-        for q in lines(HERE / "questions/open.jsonl")
-        if q["id"] in opened
-    ]
-    data = {"questions": out, "scores": scores, "sealed": sealed}
+    out.sort(key=lambda q: q["id"] not in FIRST)
+    data = {"questions": out, "scores": {"test": score("test")}}
     target = HERE.parent / "docs/forecast.json"
     target.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
     hosts = {urlsplit(p[1]).netloc for q in out for p in q["asked"][0]["pages"]}
     print(
         len(out),
         "questions,",
-        len(sealed),
-        "open,",
         len(hosts),
         "news sites,",
         target.stat().st_size >> 10,

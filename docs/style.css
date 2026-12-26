@@ -1,26 +1,30 @@
 /* Three colours carry the meaning everywhere: red is the date, black is what nobody could see yet, blue is what they could. */
-:root{--ink:#111;--soft:#62625e;--line:#dcdcd8;--read:#1434cb;--date:#d9230f;--you:#ffb800}
+:root{--ink:#111;--soft:#62625e;--line:#dcdcd8;--read:#1434cb;--date:#d9230f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{overflow-x:clip;scroll-padding-top:24px}
 body{margin:0 auto;max-width:1160px;padding:0 24px;background:#fff;color:var(--ink);font:18px/1.55 "Libre Franklin",Arial,sans-serif;-webkit-text-size-adjust:100%}
 a{color:var(--read);text-decoration-thickness:1px;text-underline-offset:3px}
-:is(a,button,input,summary):focus-visible{outline:3px solid var(--you);outline-offset:2px}
+:is(a,button,input,summary):focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.date :focus-visible{outline-color:#fff}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
-h1,h2,h3{text-wrap:balance}
+h1,h2,h3,h4{text-wrap:balance}
 h1{margin:44px 0 20px;font-size:clamp(46px,7.9vw,88px);line-height:.96;font-weight:800;letter-spacing:-.045em}
-h2{max-width:17em;margin:120px 0 18px;font-size:clamp(33px,4.6vw,52px);line-height:1.02;font-weight:800;letter-spacing:-.035em}
+h2{max-width:17em;margin:80px 0 18px;font-size:clamp(33px,4.6vw,52px);line-height:1.02;font-weight:800;letter-spacing:-.035em}
 h3{margin:0 0 10px;font-size:23px;line-height:1.2;letter-spacing:-.015em}
+.finding{max-width:24em;margin:64px 0 12px;font-size:32px;line-height:1.12;font-weight:800;letter-spacing:-.025em}
 p,ul{max-width:36em;margin:0 0 1em;text-wrap:pretty}
 .lead{max-width:33em;font-size:clamp(19px,1.8vw,22px);line-height:1.45}
 .note{color:var(--soft);font-size:15px;line-height:1.5}
 .note a{color:inherit}
 .wide{overflow-x:auto}
 header{display:flex;align-items:center;gap:28px;padding-top:20px;font-size:16px;font-weight:600}
-header b{margin-right:auto;padding:3px 9px 5px;background:var(--date);color:#fff;font-weight:800;letter-spacing:-.02em}
-.button{min-height:50px;padding:0 24px;border:0;background:var(--ink);color:#fff;font-weight:700}
-.as-link{padding:0;border:0;background:none;color:var(--read);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+header a{color:inherit}
+header b{margin-right:auto;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.button{min-height:50px;padding:0 24px;border:2px solid var(--ink);background:#fff;color:var(--ink);font-weight:700}
+.button:hover{background:#f3f3f1}
+.as-link{padding:0;border:0;background:none;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 
 /* A list of pages with a date in it. What was saved later is blacked out. */
 .pages{margin:0;padding:0;max-width:none;list-style:none;overflow-anchor:none}
@@ -42,21 +46,24 @@ header b{margin-right:auto;padding:3px 9px 5px;background:var(--date);color:#fff
 .date button:disabled{opacity:.45;cursor:default}
 mark{padding:1px 4px;white-space:nowrap;background:var(--date);color:#fff}
 
-#topics{display:flex;flex-wrap:wrap;gap:0 22px;margin:22px 0 8px}
-#topics button{min-height:44px}
-#topics [aria-pressed=true]{color:var(--ink);font-weight:700;text-decoration:none}
-#cutoff{position:sticky;top:0;bottom:0;z-index:1;cursor:grab;touch-action:none;user-select:none}
+#topics{display:flex;flex-wrap:wrap;gap:0 22px;margin:14px 0 0}
+#topics button{flex:none;min-height:44px}
+#topics [aria-pressed=true]{font-weight:700;text-decoration:none}
+#cutoff{position:relative;z-index:1;cursor:grab;touch-action:none;user-select:none}
 #cutoff:not(.held){transition:transform .18s}
 #cutoff.held{cursor:grabbing}
+#cutoff small{margin-left:0}
+#cutoff #count{margin-left:auto}
 #cutoff small+button{margin-left:4px}
-#key{display:flex;flex-wrap:wrap;gap:2px 26px;max-width:none;margin:14px 0 0}
-#key b{font-weight:700}
+#try{margin-top:-6px;font-weight:700}
+#key{display:flex;flex-wrap:wrap;gap:0 22px;max-width:none;margin:0 0 8px}
+#key .blue{color:var(--read)}
 #key .ink{padding:0 5px 1px;background:var(--ink);color:#fff}
 .black{color:transparent}
 
 /* The game */
-#game{margin-top:40px;scroll-margin-top:16px}
-#game>h3{max-width:22em;margin:0 0 6px;font-size:clamp(26px,3.3vw,36px);line-height:1.12;letter-spacing:-.025em}
+#game{margin-top:30px;scroll-margin-top:16px}
+#game h4{max-width:26em;margin:0 0 6px;font-size:26px;line-height:1.2;letter-spacing:-.02em}
 #news{margin-top:18px}
 #news .page a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 #ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 24px;max-width:860px;margin:28px 0 6px}
@@ -65,16 +72,18 @@ mark{padding:1px 4px;white-space:nowrap;background:var(--date);color:#fff}
 #ask input{width:100%;height:44px;margin:0;accent-color:var(--ink)}
 #skip{min-height:44px}
 #answer{margin-top:34px}
-#verdict{max-width:none;margin:0 0 22px;font-size:clamp(26px,3.3vw,36px);line-height:1.12;font-weight:800;letter-spacing:-.03em}
+#verdict{margin:0 0 16px;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 64px;align-items:start}
-#odds-said{display:grid;grid-template-columns:minmax(0,1fr) 3.2em 5.4em;gap:0;margin:0 0 18px;font-variant-numeric:tabular-nums}
-#odds-said>*{padding:9px 0;border-bottom:1px solid var(--line)}
-#odds-said>:nth-child(3n+1)::before{content:"";display:inline-block;width:13px;height:13px;margin-right:10px;border-radius:50%;background:var(--who);vertical-align:-1px}
-#odds-said>:nth-child(-n+3){padding-top:0;border-bottom:3px solid var(--ink);color:var(--soft);font-size:15px}
-#odds-said>:first-child::before{display:none}
-#odds-said>:not(:nth-child(3n+1)){text-align:right}
-#odds-said b{font-weight:700}
-#score{max-width:none;margin:26px 0 20px;padding-top:16px;border-top:3px solid var(--ink)}
+.tally{display:grid;grid-template-columns:minmax(0,1fr) 3.2em 6.4em;max-width:36em;margin:0 0 18px;font-variant-numeric:tabular-nums}
+.tally>*{padding:9px 0;border-bottom:1px solid var(--line)}
+.tally>:nth-child(3n+1)::before{content:"";display:inline-block;width:13px;height:13px;margin-right:10px;border-radius:50%;background:var(--who);vertical-align:-1px}
+.tally>:nth-child(-n+3){padding-top:0;border-bottom:3px solid var(--ink);color:var(--soft);font-size:15px}
+.tally .you::before{border:2px solid var(--ink)}
+.tally>:first-child::before{display:none}
+.tally>:not(:nth-child(3n+1)){text-align:right}
+.tally b{font-weight:700}
+#how{max-width:44rem;margin:0 0 14px}
+#how summary{font-weight:700}
 figure{margin:0}
 figcaption{color:var(--soft);font-size:15px;line-height:1.4}
 svg{display:block;width:100%;overflow:visible}
@@ -93,25 +102,16 @@ svg .strong{fill:var(--ink);font-weight:700}
 .bars .mark{position:absolute;inset:0 0 0 8.2rem;display:block;pointer-events:none}
 .bars .mark em{position:absolute;top:0;bottom:0;border-left:2px dashed var(--soft);font-style:normal}
 .bars .mark em span{position:absolute;right:10px;top:-4px;color:var(--soft);font-size:15px;font-weight:400;white-space:nowrap}
-.more{margin-top:84px}
-.more .bars{margin-top:4px}
-#dates{height:330px}
 
 details>summary{width:max-content;max-width:100%;min-height:44px;padding:9px 0;cursor:pointer}
-.sealed{margin-top:64px}
-.sealed>summary{font-size:23px;font-weight:700;line-height:1.2;letter-spacing:-.015em}
 table{width:100%;border-collapse:collapse;margin:18px 0 14px;font-size:17px;font-variant-numeric:tabular-nums}
 th,td{padding:11px 28px 11px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.35}
 thead th{border-bottom:3px solid var(--ink);font-size:15px;font-weight:600}
-#open details{color:var(--soft);font-size:15px}
-#open summary{min-height:0;padding:4px 0}
-#open :is(th,td):not(:first-child){white-space:nowrap}
-#open .black{margin-right:10px}
 
 /* One question, searched twice */
-#example{align-items:stretch;gap:28px 40px;margin:30px 0 64px}
-#example h3{margin:0;padding:12px 0;border-bottom:3px solid var(--ink);font-size:19px}
-#example .cut h3{padding-inline:14px;border-color:var(--date);background:var(--date);color:#fff}
+#example{align-items:stretch;gap:28px 40px;margin:24px 0 28px}
+#example h4{margin:0;padding:12px 0;border-bottom:3px solid var(--ink);font-size:19px;line-height:1.2}
+#example .cut h4{padding-inline:14px;border-color:var(--date);background:var(--date);color:#fff}
 #example ol{margin:0;padding:0;list-style:none}
 #example li{padding:11px 0;border-bottom:1px solid var(--line);line-height:1.35}
 #example .cut li{padding-inline:14px}
@@ -126,59 +126,57 @@ thead th{border-bottom:3px solid var(--ink);font-size:15px;font-weight:600}
 .reach i{display:block;height:100%;margin-left:auto;background:var(--read)}
 
 pre{max-width:44rem;margin:18px 0 28px;padding:20px 22px;overflow-x:auto;background:#f3f3f1;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-#fetch{flex-wrap:wrap;margin-top:24px;margin-bottom:24px;padding-block:10px}
+#fetch{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:22px 0 24px;font-weight:700}
 #fetch label{display:flex;align-items:center;gap:10px}
-#fetch button{margin-left:auto;background:#fff;color:var(--date);font-weight:700;padding:0 22px}
+#article{height:44px;padding:0 4px;border:0;border-bottom:2px solid var(--ink);border-radius:0;font-weight:700}
+#fetch .date{gap:12px;min-height:50px;margin:0;padding:0 14px;font-size:inherit}
 #revision{max-width:36em}
-#corpus{height:200px;margin-top:44px}
-pre+h3{margin-top:52px}
+pre+h3{margin-top:44px}
 .steps{display:grid;grid-template-columns:13.5rem minmax(0,36em);margin:30px 0 0}
 .steps>*{margin:0;padding:16px 0}
 .steps dt{font-size:23px;font-weight:700;line-height:1.25;letter-spacing:-.015em}
 .steps>:nth-child(n+3){border-top:1px solid var(--line)}
 
-/* What it cannot see */
-footer{margin:128px calc(50% - 50vw) 0;padding:1px calc(50vw - 50%) 72px;background:var(--ink);color:#fff}
-footer h2{margin-top:72px}
-footer ul{padding:0;list-style:none}
-footer li{padding:14px 0;border-top:1px solid #444}
-footer .note{margin-top:32px;color:#b5b5b0}
+footer{margin-top:80px;padding-bottom:64px;border-top:1px solid var(--line)}
+footer .finding{margin-top:28px}
+footer p{margin-bottom:.5em}
+footer .note{margin-top:22px}
 
 @media(max-width:700px){
   body{padding-inline:16px;font-size:17px}
   h1{margin-top:30px}
-  h2{margin-top:92px}
+  h2{margin-top:60px}
+  .finding{margin-top:48px;font-size:25px}
   header{gap:16px;font-size:15px}
   .steps{grid-template-columns:minmax(0,1fr)}
   .steps dt{padding-bottom:0}
   .steps dd{padding-top:4px;border:0!important}
   header .extra{display:none}
-  .page{grid-template-columns:minmax(0,1fr);padding:7px 0;line-height:1.35}
-  .page a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:18px;white-space:normal}
-  .page time{order:2;font-size:14px}
-  .page small{display:none}
+  .page{grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:7px 0;line-height:1.35}
+  .page a{grid-column:1/-1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:18px;white-space:normal}
+  .page :is(time,small){order:2;font-size:14px}
+  .tally{grid-template-columns:minmax(0,1fr) 2.7em 5.2em}
+  .page small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .date{gap:2px 8px;font-size:17px}
   .date button{padding:0 9px}
-  #cutoff .utc,#count{display:none}
-  #earlier{margin-left:auto!important}
+  #topics{flex-wrap:nowrap;margin-inline:-16px;padding-inline:16px;overflow-x:auto;scrollbar-width:none}
+  #cutoff{flex-wrap:wrap;padding-block:4px 9px}
+  #cutoff small{order:1;font-size:14px}
+  #cutoff #earlier{margin-left:auto}
   #news .date{flex-wrap:wrap;padding-block:10px}
   #news .date small{width:100%;margin:0;font-size:14px}
-  #key{display:grid}
+  #key{gap:0 16px;font-size:14px}
   #ask{grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}
   #ask button{grid-column:1/-1}
   .split{grid-template-columns:minmax(0,1fr)}
-  pre{padding:14px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+  pre{padding:14px;font-size:14px}
   .bars>div{grid-template-columns:5.4rem minmax(0,1fr)}
   .bars .mark{left:5.4rem}
-  .more{margin-top:64px}
-  #dates{height:290px}
-  #open thead,#compare thead{display:none}
-  :is(#open,#compare) :is(tbody,tr,th,td){display:block;width:auto!important;padding:2px 0;border:0;white-space:normal!important}
-  :is(#open,#compare) tr{padding:14px 0;border-bottom:1px solid var(--line)}
-  :is(#open,#compare) td[data-l]::before{content:attr(data-l) " ";color:var(--soft);font-weight:400}
-  #open td[data-l]{display:inline-block;margin-right:16px}
+  #compare thead,.reach{display:none}
+  #compare :is(tbody,tr,th,td){display:block;width:auto!important;padding:2px 0;border:0;white-space:normal!important}
+  #compare tr{padding:14px 0;border-bottom:1px solid var(--line)}
+  #compare td[data-l]::before{content:attr(data-l) " ";color:var(--soft);font-weight:400}
   #fetch label{width:100%}
   #fetch input{flex:1}
-  #fetch button{margin:6px 0 0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

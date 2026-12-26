@@ -1,6 +1,7 @@
 """The project page in docs/."""
 
 import hashlib
+import json
 import re
 from pathlib import Path
 
@@ -13,3 +14,13 @@ def test_a_changed_script_or_style_gets_a_new_address():
     assert asked == {
         name: hashlib.sha256((DOCS / name).read_bytes()).hexdigest()[:8] for name in ("page.js", "style.css")
     }
+
+
+def test_the_leaks_it_reports_are_the_measured_ones():
+    text = (DOCS / "index.html").read_text()
+    for name, says in (("markets_no_cutoff", "{found} of {of} pages"), ("markets", "none of {of:,}")):
+        summary = json.loads((DOCS.parent / f"eval/results/leaks_{name}.json").read_text())["summary"]
+        pages = summary["pages_with_leak"]
+        found = round(pages["percent"] * pages["of"] / 100)
+        assert says.format(found=found, of=pages["of"]) in text
+        assert found or name == "markets"

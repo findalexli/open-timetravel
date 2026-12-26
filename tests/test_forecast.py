@@ -184,13 +184,13 @@ def test_the_published_numbers_are_the_measured_ones():
     news, market = main["search minus memory"], main["search minus market"]
     summary = [news["brier"], *news["interval"]]
     each = [x for who in ("memory", "search", "market") for x in (main[who]["brier"], *main[who]["interval"])]
-    rest = [market["brier"], *market["interval"], week["search minus market"]["brier"]]
-    rest += [find("dates", f"date {i},")["search minus memory"]["brier"] for i in (1, 2, 3)]
+    behind = [market["brier"], *market["interval"], week["search minus market"]["brier"]]
+    rest = [find("dates", f"date {i},")["search minus memory"]["brier"] for i in (1, 2, 3)]
     rest += [find("remembered", "first date")[who]["brier"] for who in ("memory", "market")]
     pages = {  # the web page counts in points lost, 100 times the Brier score
-        "docs/index.html": [f"{100 * abs(x):.1f}" for x in summary + rest],
+        "docs/index.html": [f"{100 * abs(x):.1f}" for x in summary + behind],
         "README.md": [f"{abs(x):.3f}" for x in summary + each],
-        "forecast/README.md": [f"{abs(x):.3f}" for x in summary + each + rest],
+        "forecast/README.md": [f"{abs(x):.3f}" for x in summary + each + behind + rest],
     }
     for page, numbers in pages.items():
         text = (Path(__file__).parent.parent / page).read_text()
